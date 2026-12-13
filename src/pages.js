@@ -1,9 +1,9 @@
 import {
   ZONE, QQ, REPORT_QQ, QKL_QQ, GIFT_BANNER, SLOGAN, ITEMS, ROOMS, TALENTS,
-  SHOP_CATS, GUIDES, LETTER, TERMS, CITIES, CITY_DAY, RANKS, SUGGEST,
+  SHOP_CATS, SHOP_WEP, GUIDES, LETTER, TERMS, CITIES, CITY_DAY, RANKS, SUGGEST,
   expNeed, maxHp, maxMp, carryMax, storeMax, atkRange, defRange, magRange,
 } from "./content.js";
-import { bagWeight, storeWeight, count } from "./logic.js";
+import { bagWeight, storeWeight } from "./logic.js";
 import { a, esc, lines, backGame, backScene, clock } from "./render.js";
 
 const NPC_NAME = {
@@ -298,13 +298,14 @@ MP:${p.mp}/${maxMp(p)}<br/>
 攻击:${al}-${ah}(+${ab})<br/>
 防御:${dl}-${dh}(+${db})<br/>
 魔攻:${ml}-${mh}(+${mb})<br/>
+${p.equip.weapon ? `手持:${esc(ITEMS[p.bag.find((x) => x.uid === p.equip.weapon)?.id]?.name || "")}<br/>` : ""}
 <font color="#FF0000">EXP:${p.exp}</font>点/<font color="#0000FF">${expNeed(p.level)}点</font><br/>
 攻击元素:冰+3&nbsp;火+3&nbsp;雷+3<br/>
 防御元素:冰+5&nbsp;火+5&nbsp;雷+5<br/>
 说说:${esc(p.sign)}${a(s, "修改", { op: "page", page: "sign" })}<br/>
 收集灵魂:${p.soul}<br/>
 ${a(s, "技能", { op: "page", page: "skill" })}&nbsp;|&nbsp;${a(s, "装备", { op: "page", page: "equip" })}&nbsp;|&nbsp;${a(s, "物品", { op: "page", page: "bag" })}&nbsp;|&nbsp;${a(s, "成就", { op: "page", page: "achieve" })}<br/>
-${a(s, "金丹", { op: "page", page: "train" })}&nbsp;|&nbsp;${a(s, "好友", { op: "page", page: "friend" })}&nbsp;|&nbsp;${a(s, "声望", { op: "page", page: "fame" })}&nbsp;|&nbsp;${a(s, "命石", { op: "page", page: "stone" })}<br/>
+${a(s, "金丹", { op: "page", page: "jindan" })}&nbsp;|&nbsp;${a(s, "好友", { op: "page", page: "friend" })}&nbsp;|&nbsp;${a(s, "声望", { op: "page", page: "fame" })}&nbsp;|&nbsp;${a(s, "命石", { op: "page", page: "stone" })}<br/>
 ------------------------------<br/>
 共同创造精彩游戏<br/>
 ------------------------------<br/>
@@ -324,30 +325,30 @@ ${backGame(s)}`;
     return `当前拥有祝福状态如下:<br/>================<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
   },
   skill(s) {
-    const names = [...TALENTS.wu.names, ...TALENTS.fa.names].map((n) => `${esc(n)}（未学习）`).join("<br/>");
-    return `普攻<br/>${names}<br/>${a(s, "返回", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    return `[我的技能]<br/>你还没有学会任何技能<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
   },
   equip(s) {
     const p = s.player;
     const slot = (key, label) => {
       const uid = p.equip[key];
       const row = uid && p.bag.find((x) => x.uid === uid);
-      const name = row ? ITEMS[row.id].name : "空";
-      const off = row ? ` ${a(s, "卸下", { op: "unequip", slot: key })}` : "";
-      return `${label}:${esc(name)}${off}<br/>`;
+      if (!row) return `${label}:${a(s, "使用", { op: "page", page: "bag" })}<br/>`;
+      return `${label}:${esc(ITEMS[row.id].name)}&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;${a(s, "卸下", { op: "unequip", slot: key })}<br/>`;
     };
-    return `${slot("weapon", "武器")}${slot("head", "头")}${slot("body", "衣服")}${a(s, "返回", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}脚穿:${a(s, "使用", { op: "page", page: "bag" })}<br/>佩戴:${a(s, "使用", { op: "page", page: "bag" })}<br/>手饰:${a(s, "使用", { op: "page", page: "bag" })}<br/>徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
   },
   achieve(s) {
-    const q = s.player.quests;
-    const done = [];
-    if (q.worry === "done") done.push("村长的担心");
-    if (q.crab === "done") done.push("螃蟹泛滥");
-    const body = done.length ? done.map((n, i) => `${i + 1}.${esc(n)}`).join("<br/>") + "<br/>" : "暂无成就<br/>";
-    return `${body}${backGame(s)}`;
+    return `--成就首页--<br/>在这里可以查看到各种可达成成就<br/>============<br/>
+${a(s, "角色", { op: "page", page: "achieve" })}|${a(s, "属性", { op: "page", page: "achieve" })}|${a(s, "活动", { op: "page", page: "achieve" })}<br/>
+${a(s, "装备", { op: "page", page: "achieve" })}|${a(s, "国家", { op: "page", page: "achieve" })}|${a(s, "强化", { op: "page", page: "achieve" })}<br/>
+${a(s, "修炼", { op: "page", page: "achieve" })}|${a(s, "宠物", { op: "page", page: "achieve" })}|${a(s, "成长", { op: "page", page: "achieve" })}<br/>
+============<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
   },
-  fame(s) { return `声望:${s.player.fame}<br/>${backGame(s)}`; },
-  stone(s) { return `命石:${count(s.player, "stone") || 0}<br/>${backGame(s)}`; },
+  fame(s) { return `现有声望如下：${a(s, "获取声望", { op: "page", page: "fame" })}<br/>============<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`; },
+  stone(s) {
+    if (s.player.level < 55) return `55级以上玩家才开放命石！<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    return `命石<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+  },
   bag(s) {
     const p = s.player;
     const cat = typeof s.arg === "string" ? s.arg : "";
@@ -398,6 +399,8 @@ ${backGame(s)}`;
     const list = [];
     if (q.worry === "have") list.push("村长的担心");
     if (q.crab === "have") list.push("螃蟹泛滥");
+    if (q.turtle === "have") list.push("走丢的小海龟(支)");
+    if (q.donkey === "have") list.push("跑丢的小毛驴");
     let body = "[我的任务]<br/>";
     if (!list.length) body += "你没有正在进行的任务<br/>";
     list.forEach((name, i) => {
@@ -408,6 +411,16 @@ ${backGame(s)}`;
   task(s) {
     const name = s.arg || "";
     const p = s.player;
+    if (name.includes("海龟")) {
+      return `[我的任务]<br/>走丢的小海龟(支)<br/>东海渔村<br/>
+小兰：我心爱的小海龟欢欢不知跑哪里去了，帮我找回来我就教你如何捕捉宠物。(小海龟在潮水洞穴1,2，找到小海龟后可以使用回城卷回到这里)<br/>
+${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>${backGame(s)}`;
+    }
+    if (name.includes("毛驴")) {
+      return `[我的任务]<br/>跑丢的小毛驴<br/>
+张国老：小兄弟，我的小毛驴跑丢了，能帮我找回来吗？（跑丢的小毛驴在望南街）<br/>
+${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>${backGame(s)}`;
+    }
     if (name.startsWith("螃蟹") || name === "螃蟹泛滥") {
       return `[我的任务]<br/>螃蟹泛滥(新)<br/>东海渔村<br/>
 <font color="red">【一直往上到沙滩杀掉螃蟹x4后使用【回城卷】返回村长家跟村长说话】</font>村长：是这样的，村外出现一些奇怪的螃蟹，具有很强的攻击性，希望你去杀掉一些。(温馨提示：请先打开背包里面的新手礼包，把装备戴上，这样杀螃蟹会轻松很多(⊙o⊙)噢)<br/>
@@ -576,7 +589,14 @@ ${a(s, "返回", { op: "page", page: "friend" })}<br/>`;
   },
   shopcat(s) {
     const cat = SHOP_CATS.find((c) => c[0] === s.arg) || SHOP_CATS[0];
-    return `${esc(cat[1])}(${cat[2]})<br/>这一类的货物名单，参考服连接中断前没有逐条打开。<br/>${a(s, "返回拍卖行", { op: "page", page: "shop" })}<br/>${backGame(s)}`;
+    if (cat[0] === "wep") {
+      let body = "[综合超市]<br/>请选择你要购买的兵器：<br/>";
+      SHOP_WEP.forEach((row, i) => { body += `${i + 1}.${esc(row[0])}(${row[1]})<br/>`; });
+      body += `${a(s, "下.页", { op: "page", page: "shopcat", arg: "wep" })}<br/>`;
+      body += `${a(s, "我拍卖的物品", { op: "page", page: "auction_mine" })}<br/>${a(s, "返回综合超市", { op: "page", page: "shop" })}<br/>${a(s, "返回拍卖行", { op: "page", page: "auction" })}<br/>`;
+      return body;
+    }
+    return `[综合超市]<br/>${esc(cat[1])}(${cat[2]})<br/>${a(s, "返回综合超市", { op: "page", page: "shop" })}<br/>${backGame(s)}`;
   },
   ledger(s) { return `银两:${s.player.silver}两<br/>${a(s, "返回", { op: "page", page: "shop" })}<br/>`; },
   map(s) {
@@ -600,6 +620,11 @@ ${backGame(s)}
     return `${p.shield ? "基础操作列表已屏蔽。" : "基础操作列表显示中。"}<br/>${a(s, p.shield ? "恢复" : "屏蔽", { op: "shield" })}<br/>${backGame(s)}`;
   },
   train(s) { return `40级以上才能开启修炼！！<br/>${backGame(s)}`; },
+  jindan(s) {
+    return `这里可以修炼金丹<br/>
+【修炼金丹（血）】<br/>【修炼金丹（攻）】<br/>【修炼金丹（魔）】<br/>【修炼金丹（防）】<br/>
+=====================<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+  },
   fly(s) { return `散仙以上才能使用！或者当前地区不支持使用<br/>${backGame(s)}`; },
   welfare(s) { return `25级以上才能开启本功能！<br/>${backGame(s)}`; },
   fun(s) {
@@ -661,13 +686,46 @@ ${a(s, "返回", { op: "page", page: "fun" })}<br/>`;
       return k === tab ? name : a(s, name, { op: "talent_tab", tab: k });
     }).join("|");
     const names = block.names.map((n) => `${esc(n)}（未学习）<br/>`).join("");
+    const line = block.rule || "=========";
     return `${esc(block.lead)}<br/>
 你当前有共0天赋点${train}已分配0天赋点${reset}<br/>
 ${tabLine}<br/>
-${names}=========<br/>${backScene(s)}`;
+${names}${line}<br/>${backScene(s)}`;
   },
   talent_train(s) { return `160级以上才能修炼1<br/>${backGame(s)}`; },
-  talent_reset(s) { return `${a(s, "返回", { op: "page", page: "talent" })}<br/>${backGame(s)}`; },
+  talent_reset(s) {
+    return `重置成功！<br/>西游天赋，可以大幅提升你！<br/>你当前有共0天赋点${a(s, "修炼", { op: "page", page: "talent_train" })}<br/>
+武功|${a(s, "法术", { op: "talent_tab", tab: "fa" })}|${a(s, "奇门", { op: "talent_tab", tab: "qi" })}<br/>
+天赋说明：<br/>
+180级以上角色开启天赋系统，天赋系统包括各种各样的特色技能，160级玩家通过天赋点数可提升已学会的天赋技能<br/>
+139级以后，等级每提升1级，可修炼的天赋点数增加1点，即179级天赋点数最多为41点，天赋点数除了少数由系统剧情奖励外，天赋需要角色自行修炼/大部分使用〖玄魂丹〗得到！修炼天赋点主要消耗银两、修炼经验、稀有道具、冷却时间（现实时间，下线也会继续修炼）。<br/>
+一将功成万骨枯（将军府特有天赋，门派祖师兑换，地心古龙任务/天宫奖励获得兑换道具）：提高物理攻击百分比，攻击爆击几率，增加冰火雷攻击。<br/>
+神龙护体（龙宫特有天赋，门派祖师兑换，地心古龙任务/天宫奖励获得兑换道具）：提高物理攻击百分比，提高防御百分比，增加冰火雷攻击。<br/>
+奇门八卦（方寸山特有天赋，门派祖师兑换，地心古龙任务/天宫奖励获得兑换道具）：提高魔攻百分比，法术爆击几率，增加冰火雷攻击。<br/>
+兵器精通（西域BOSS宝箱掉落、跨服奖励兑换）：提高物理攻击百分比。<br/>
+法术精通（西域BOSS宝箱掉落、跨服奖励兑换）：提高魔攻百分比。<br/>
+破绽聚焦（财神兑换）：提高暴击伤害百分比。<br/>
+嗜血（未产出）：提高吸血率。<br/>
+坚韧（跨服奖励兑换）：提高抗暴几率。<br/>
+全能之王（财神专属兑换）：增加物理攻击、魔法攻击、防御和HP。<br/>
+拼命三郎（商场购买）：降低物理防御提高物理攻击。<br/>
+怒发冲冠（商场购买）：降低物理防御提高魔法攻击。<br/>
+金甲战神（蓬莱仙岛兑换）：提高防御百分比。<br/>
+生命守护（蓬莱仙岛兑换）：提高角色最大生命上限百分比。<br/>
+宠物训练（蓬莱仙岛宝箱掉落）：提高宠物物理、魔法攻击力百分比（分配点数后，需要带宠物打一次架才会更新）。<br/>
+聚精会神（未产出）：提高自身命中几率。<br/>
+幻灵术（通天塔九层以上掉落、跨服奖励兑换）：提高自身闪躲几率。<br/>
+火焰精通（西域BOSS宝箱掉落、跨服奖励兑换）：增加火攻元素。<br/>
+寒冰精通（西域BOSS宝箱掉落、跨服奖励兑换）：增加冰攻元素。<br/>
+雷电精通（西域BOSS宝箱掉落、跨服奖励兑换）：增加雷攻元素。<br/>
+战士克星（关羽兑换，商场购买）：战斗时降低对方的物理攻击百分比。<br/>
+法师克星（关羽兑换，商场购买）：战斗时降低对方的法术攻击百分比。<br/>
+跨服装甲（神秘商人处获得）：在跨服战场获得百分比血量提升。<br/>
+===================<br/>
+当前的天赋加成：<br/>
+物理攻击+0‰<br/>魔法攻击+0‰<br/>防御属性+0‰<br/>生命上限+0‰<br/>暴击几率+0%<br/>爆伤几率+0%<br/>抗暴几率+0%<br/>命中几率+0%<br/>闪避几率+0%<br/>吸血效率+0%<br/>宠物攻击+0%<br/>宠物魔攻+0%<br/>魔攻克制比0‰<br/>物攻克制比0‰<br/>火攻+0<br/>冰攻+0<br/>雷攻+0<br/>跨服血量上限+0%<br/>
+============<br/>${backScene(s)}`;
+  },
   chief1(s) {
     return `东海渔村<br/>村长：${esc(s.player.name)}，你来了。<br/>得到回城卷x15<br/>${a(s, "继续", { op: "chief_go" })}<br/>`;
   },
@@ -694,16 +752,73 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "page", page: "chief"
     return `${esc(name)}<br/>${backScene(s)}`;
   },
   zhen(s) {
-    const name = s.arg === "icezhen" ? "寒冰阵" : "红水阵";
-    return `${esc(name)}<br/>${a(s, "返回沙滩(2,1)", { op: "move", to: "b2_1" })}<br/>`;
+    const ice = s.arg === "ice";
+    return `${ice ? "你没有资格进入！" : "你无法进入！"}<br/>${backGame(s)}`;
   },
-  camp(s) { return `【金鳌岛】(阵营)<br/>${a(s, "返回沙滩(2,1)", { op: "move", to: "b2_1" })}<br/>`; },
+  camp(s) { return `你尚未加入阵营无法进入该区域！<br/>${a(s, "继续", { op: "page", page: "scene" })}<br/>`; },
+  xiaolan(s) {
+    return `东海渔村<br/>小兰：我心爱的小海龟欢欢不知跑哪里去了，帮我找回来我就教你如何捕捉宠物。(小海龟在潮水洞穴1,2，找到小海龟后可以使用回城卷回到这里)<br/>得到回城卷x5<br/>
+${a(s, "快速进行任务(100两)", { op: "quick" })}<br/>-----------------------------<br/>-----------------------------<br/>
+${a(s, "返回小兰", { op: "page", page: "xiaolan_back" })}<br/>${backGame(s)}`;
+  },
+  xiaolan_back(s) {
+    return `渔村广场<br/>小兰：我的小海龟去哪儿了?<br/>=====================<br/>${backGame(s)}`;
+  },
+  ruyi(s) {
+    return `渔村广场<br/>为如意玩家提供更好服务！<br/>
+${a(s, "如意特权一览", { op: "welfare", page: "welfare" })}<br/>
+兑换〖如意毫毛〗（〖金豆〗x10）<br/>回收【神秘人参果】<br/>
+如意特权大使：目前如意特权已经转移到【福利】—【如意特权】栏<br/>=====================<br/>${backGame(s)}`;
+  },
+  welfare(s) {
+    const tab = s.arg || "plan";
+    const tabs = [
+      ["plan", "活跃计划"], ["sign", "每日签到"], ["vip", "如意特权"], ["ad", "宣传有礼"],
+    ].map(([id, name]) => id === tab ? name : a(s, name, { op: "welfare", page: "welfare", arg: id })).join("|");
+    const foot = `=======================<br/>更多福利特权正在努力筹备中，敬请期待！一切精彩尽在幻想西游<br/>http://3gyx.cn<br/>=======================<br/>${a(s, "返回游戏", { op: "page", page: "scene" })}<br/>${a(s, "返回场景", { op: "page", page: "scene" })}<br/>`;
+    if (tab === "sign") {
+      return `西游福利中心<br/>${tabs}<br/>（您目前已签到0天）<br/>每天签到条件如下：<br/>1.当前角色活跃值达到35点及以上玩家方可看见签到栏<br/>2.每天签到共有二十四天不同的奖励<br/>3.连续签到二十八天更可得到神秘奖励<br/>4.签到次数每月清零，不带入下个月的计算内<br/>${foot}`;
+    }
+    if (tab === "vip") {
+      return `西游福利中心<br/>${tabs}<br/>当前如意特权如下:<br/>★★★杀怪4倍经验<br/>★★★额外提升上限负重10000点<br/>★★★如意传送门副本快捷传送无限制<br/>★★★每日免费领取vip练级区祝福(飞速升级)<br/>★★★每日有礼每日上线即可领取【vip仙丹(血)】x3（使用永久提升hp上限）<br/>★★★每日有礼每日上线即可领取【vip仙丹(防)】x3(使用永久提升防御)<br/>★★★每天可以获得10000点仓库上限永久提升<br/>★★★使用〖如意毫毛〗兑换〖山河入场券〗x3<br/>★★★可以购买vip专属冲级大礼包（〖金豆〗x10）<br/>【精致vip仙丹(防)】批量兑换（【vip仙丹(防)】x3）<br/>★更多VIP特权正在陆续推出中★<br/>使用〖vip月卡〗或者【神秘人参果】即可获得如意特权<br/>${foot}`;
+    }
+    if (tab === "ad") {
+      return `西游福利中心<br/>${tabs}<br/>凡是在幻想西游贴吧+其他文字游戏（例如仙侣情愿，纵横四海，冒泡社区，QQ家园等）贴吧，论坛等宣传幻想西游各一次(必须包涵游戏地址http://3gyx.cn 官方群377202648 备用群180967229 和你的分区ID)！即可获得价值58元的西游宣传礼包！<br/>〖西游宣传大礼包〗！使用获得〖金豆〗x40,【宣传赠礼】x3，〖一亿银两包〗x8，【一万法宝经验卷轴】x8，【九千年蟠桃】x8，【一万夫妻声望卷轴】x18，〖灵石〗x88，【万能果】x188！<br/>礼包领取方式:加入官方QQ群 将宣传链接发给群主,群主看到就会发放<br/>${foot}`;
+    }
+    const p = s.player;
+    return `西游福利中心<br/>${tabs}<br/>${esc(p.name)}这里可以进行各种活跃度兑换！<br/>你今天的活跃度为【0】<br/>
+【每日】完成一次活跃度+5${a(s, "快速传送:新手训练员", { op: "move", to: "cross" })}<br/>
+【赏金】完成一次活跃度+5快速传送:西域商人<br/>
+【副本】完成一次活跃度+15快速传送:如意传送门<br/>
+【夫妻】完成一次活跃度+10快速传送:月下老人<br/>
+【洞天】完成一次活跃度+10快速传送:多宝道人<br/>
+【阵营】完成一次活跃度+10阵营入口:接引仙子<br/>
+【抓鬼】完成一次活跃度+15快速传送:李白<br/>
+【超级神兽】击杀一次活跃度+10快速传送:上古深渊<br/>
+活跃度每日奖励领取！<br/>20点活跃度奖励 领取<br/>50点活跃度奖励领取<br/>100点活跃度奖励领取<br/>200点活跃度奖励领取<br/>300点活跃度奖励领取<br/>500点活跃度奖励领取<br/>700点活跃度奖励领取<br/>
+【活跃达人(碎片)】兑换【活跃达人】<br/>【活跃达人】x10兑换【超级活跃达人】<br/>${foot}`;
+  },
+  furnace(s) { return `${flash(s)}${backScene(s)}`; },
+  zhang(s) {
+    return `${flash(s)}【跟跑丢的小毛驴说话】张国老：小兄弟，我的小毛驴跑丢了，能帮我找回来吗？（跑丢的小毛驴在望南街）<br/>
+${a(s, "继续", { op: "zhang_go" })}<br/>`;
+  },
+  zhang_wait(s) {
+    return `张果老(开封传送)<br/>${backGame(s)}`;
+  },
+  donkey(s) {
+    return `${flash(s)}跑丢的小毛驴：嗯昂~嗯昂~${esc(s.player.name)}：畜生，看你还乱跑~<br/>${backScene(s)}`;
+  },
+  turtle(s) {
+    return `小海龟<br/>${backGame(s)}`;
+  },
   fight_intro(s) {
     const b = s.player.battle;
     if (!b) return VIEWS.scene(s);
-    const room = ROOMS[s.player.room];
-    return `${esc(room.name)}<br/>${esc(MOBS_INTRO)}<br/>${a(s, "攻击螃蟹", { op: "attack" })}<br/>
-<img src="/px.svg" alt="螃蟹"/><br/><br/>螃蟹：夹～夹夹～<br/>=====================<br/><br/>${backGame(s)}`;
+    const room = ROOMS[s.player.room] || { name: "" };
+    const verb = b.id === "cavecrab" ? "攻击洞穴蟹" : "攻击螃蟹";
+    return `${esc(room.name)}<br/>${esc(b.intro)}<br/>${a(s, verb, { op: "attack" })}<br/>
+<img src="/px.svg" alt="${esc(b.name)}"/><br/><br/>螃蟹：夹～夹夹～<br/>=====================<br/><br/>${backGame(s)}`;
   },
   battle(s) {
     const p = s.player;

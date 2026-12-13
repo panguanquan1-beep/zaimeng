@@ -18,7 +18,8 @@ export function freshPlayer(name, sex) {
     room: "chief",
     bag: [], store: [],
     equip: { weapon: null, head: null, body: null },
-    quests: { worry: "have", crab: "", crabs: 0 },
+    quests: { worry: "have", crab: "", crabs: 0, turtle: "", donkey: "" },
+    furnaceUsed: false,
     giftsClaimed: false,
     settings: {
       pic: true, pub: true, country: true, pm: true, scene: true, battle: true,
@@ -135,7 +136,9 @@ export function dispatch(s, action) {
   }
   if (op === "town") {
     if (!take(p, "scroll", 1)) { flash.push("没有回城卷。"); s.view = "scene"; return; }
-    p.room = "chief"; p.battle = null;
+    flash.push("失去回城卷x1");
+    p.battle = null;
+    if (p.room.startsWith("b") || p.room.startsWith("c") || p.room === "gate") p.room = "square";
     s.view = "scene"; return;
   }
   if (op === "quick") {
@@ -146,6 +149,8 @@ export function dispatch(s, action) {
   }
   if (op === "npc") return npc(s, action.id, flash);
   if (op === "chief_go") return chiefContinue(s);
+  if (op === "zhang_go") { p.room = "wangnan"; p.battle = null; s.view = "scene"; return; }
+  if (op === "welfare") { s.view = action.page || "welfare"; s.arg = action.arg || ""; return; }
   if (op === "fight") return startFight(s, flash);
   if (op === "attack") return attack(s, flash);
   if (op === "inspect") { s.view = "inspect"; return; }
@@ -153,7 +158,10 @@ export function dispatch(s, action) {
   if (op === "use") return useItem(s, action.uid, flash);
   if (op === "equip") return equip(s, action.uid, flash);
   if (op === "unequip") {
-    if (p.equip[action.slot]) p.equip[action.slot] = null;
+    const uid = p.equip[action.slot];
+    const row = uid && p.bag.find((x) => x.uid === uid);
+    if (row) flash.push(`你卸下了${ITEMS[row.id].name}`);
+    p.equip[action.slot] = null;
     s.view = "equip"; return;
   }
   if (op === "search") { s.view = "bag"; s.arg = String(action.kw || ""); return; }
@@ -350,9 +358,46 @@ function npc(s, id, flash) {
   }
   if (id === "jar") { s.view = p.level >= 60 ? "jar" : "jar_lock"; return; }
   if (id === "vendor") { s.view = "auction"; return; }
-  if (id === "crab") { return startFight(s, flash); }
-  if (id === "redzhen" || id === "icezhen") { s.view = "zhen"; s.arg = id; return; }
+  if (id === "crab") return startFight(s, "crab");
+  if (id === "cavecrab") return startFight(s, "cavecrab");
+  if (id === "redzhen") { s.view = "zhen"; s.arg = "red"; return; }
+  if (id === "icezhen") { s.view = "zhen"; s.arg = "ice"; return; }
   if (id === "jinao") { s.view = "camp"; return; }
+  if (id === "xiaolan") {
+    if (!p.quests.turtle) { p.quests.turtle = "have"; give(p, "scroll", 5); s.view = "xiaolan"; }
+    else s.view = "xiaolan_back";
+    return;
+  }
+  if (id === "ruyi") { s.view = "ruyi"; return; }
+  if (id === "furnace") {
+    if (!p.furnaceUsed) {
+      p.furnaceUsed = true;
+      give(p, "whitepill", 2);
+      s.flash.push("一道白光闪过～～～");
+      s.flash.push("得到〖白嫖丹〗x2");
+    }
+    s.view = "furnace"; return;
+  }
+  if (id === "zhang") {
+    if (!p.quests.donkey) { p.quests.donkey = "have"; addExp(p, 600, s.flash); s.view = "zhang"; }
+    else s.view = "zhang_wait";
+    return;
+  }
+  if (id === "donkey") {
+    if (p.quests.donkey === "have") {
+      p.quests.donkey = "done";
+      addExp(p, 3400, s.flash);
+      p.silver += 800;
+      s.flash.push("银两+800");
+      give(p, "bundle", 1);
+      give(p, "luckhp", 1);
+      s.flash.push("得到藏起来的包袱x1");
+      s.flash.push("得到【幸运仙丹(血)】x1");
+    }
+    s.view = "donkey"; return;
+  }
+  if (id === "wheel") { s.view = "fun"; return; }
+  if (id === "turtle") { s.view = "turtle"; return; }
   s.view = "npc";
   s.arg = id;
 }
@@ -377,11 +422,11 @@ function chiefContinue(s) {
   s.view = "chief_crab";
 }
 
-function startFight(s, flash) {
+function startFight(s, mobId) {
   const p = s.player;
-  if (p.hp <= 0) { flash.push("你已经站不稳了。"); s.view = "scene"; return; }
-  const mob = MOBS.crab;
-  p.battle = { id: "crab", name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, log: [] };
+  const mob = MOBS[mobId] || MOBS.crab;
+  if (p.hp <= 0) { s.flash.push("你已经站不稳了。"); s.view = "scene"; return; }
+  p.battle = { id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [] };
   s.view = "fight_intro";
 }
 
@@ -394,25 +439,31 @@ function attack(s, flash) {
   b.hp -= dmg;
   b.log = [`你对${b.name}造成了${dmg}点伤害。`];
   if (b.hp <= 0) {
-    const mob = MOBS.crab;
-    addExp(p, mob.exp, flash);
-    const sil = roll(mob.silver[0], mob.silver[1]);
-    p.silver += sil;
-    flash.push(`银两+${sil}`);
-    if (p.quests.crab === "have") p.quests.crabs += 1;
-    if (p.quests.crab === "have" && p.quests.crabs >= 4) flash.push("螃蟹打够了，用回城卷回村长家。");
+    if (b.id === "crab" && p.quests.crab === "have") p.quests.crabs += 1;
     p.battle = null;
     s.view = "scene";
     return;
   }
-  const mob = MOBS.crab;
-  const hit = roll(mob.atk[0], mob.atk[1]);
+  const mob = MOBS[b.id] || MOBS.crab;
+  if (b.id === "cavecrab") {
+    p.hp = maxHp(p);
+    p.battle = null;
+    flash.push("生命-0");
+    flash.push(`${b.name}向${p.name}使用了普攻[npc]！`);
+    flash.push(`你被${b.name}打死了`);
+    s.view = "scene";
+    return;
+  }
+  const hit = roll(5, 12);
   p.hp -= hit;
   b.log.push(`${b.name}对你造成了${hit}点伤害。`);
   b.log.push(mob.cry);
   if (p.hp <= 0) {
-    p.hp = 1; p.battle = null; p.room = "chief";
-    flash.push("你被打回了村长家，还剩1点生命。");
+    p.hp = maxHp(p);
+    p.battle = null;
+    flash.push("生命-0");
+    flash.push(`${b.name}向${p.name}使用了普攻[npc]！`);
+    flash.push(`你被${b.name}打死了`);
     s.view = "scene"; return;
   }
   s.view = "battle";
@@ -424,14 +475,25 @@ function useItem(s, uid, flash) {
   if (!row) { s.view = "bag"; return; }
   const def = ITEMS[row.id];
   if (def.slot) return equip(s, uid, flash);
-  if (def.use === "heal") { take(p, row.id, 1); heal(p, def.power); flash.push(`使用了${def.name}。生命回复了${def.power}。`); }
-  else if (def.use === "mana") { take(p, row.id, 1); mana(p, def.power); flash.push(`使用了${def.name}。内力回复了${def.power}。`); }
-  else if (def.use === "exp") { take(p, row.id, 1); addExp(p, def.power, flash); }
+  if (def.use === "heal" || def.use === "mana" || def.use === "exp") {
+    flash.push(`${def.name}的使用结果，参考服这一下还没点开。`);
+  }
   else if (def.use === "town") return dispatch(s, { op: "town" });
   else if (def.use === "gift1") {
-    flash.push("新手礼包（1级）的打开结果，参考服这一页还没点开，先不凭空写里面的东西。");
-    s.view = "bag"; return;
-  } else flash.push("这个现在不能使用。");
+    take(p, "gift1", 1);
+    p.silver += 3000;
+    give(p, "rice", 50);
+    give(p, "wine", 20);
+    give(p, "gift10", 1);
+    give(p, "petexp", 10);
+    flash.push("银两+3000");
+    flash.push("得到饭团x50");
+    flash.push("得到清酒x20");
+    flash.push("失去新手礼包（1级）x1");
+    flash.push("得到新手礼包（10级）x1");
+    flash.push("得到【宠物经验卷（小）】x10");
+  } else if (def.use === "later") flash.push("这个的使用结果，参考服这一下还没点开。");
+  else flash.push("这个现在不能使用。");
   s.view = p.battle ? "battle" : "bag";
 }
 
@@ -440,7 +502,7 @@ function equip(s, uid, flash) {
   const row = p.bag.find((x) => x.uid === Number(uid));
   if (!row || !ITEMS[row.id].slot) { s.view = "bag"; return; }
   p.equip[ITEMS[row.id].slot] = row.uid;
-  flash.push(`装备了${ITEMS[row.id].name}。`);
+  flash.push(`你装备了${ITEMS[row.id].name}`);
   s.view = "bag";
 }
 

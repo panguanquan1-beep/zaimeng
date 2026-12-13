@@ -10,19 +10,25 @@ export const GIFT_BANNER = "等级达到10级即可领取绝版法宝";
 export const SLOGAN = "古典神话网游，持神兵利器，降五爪金龙，携爱再走西游路~玩法交流欢迎加入玩家交流qq群：377202648";
 
 export const ITEMS = {
-  rice: { name: "饭团", cat: "药", use: "heal", power: 40, w: 1 },
-  wine: { name: "清酒", cat: "药", use: "mana", power: 20, w: 1 },
-  sword: { name: "短剑", cat: "装备", slot: "weapon", atk: 0, w: 8 },
-  scarf: { name: "鱼巾", cat: "装备", slot: "head", def: 0, w: 3 },
+  rice: { name: "饭团", cat: "药", use: "heal", w: 1 },
+  wine: { name: "清酒", cat: "药", use: "mana", w: 1 },
+  sword: { name: "短剑", cat: "装备", slot: "weapon", atkLo: 9, atkHi: 13, w: 3 },
+  scarf: { name: "鱼巾", cat: "装备", slot: "head", defLo: 5, defHi: 7, w: 2 },
   gift1: { name: "新手礼包（1级）", cat: "其它", use: "gift1", w: 1 },
-  peach: { name: "【小蟠桃】", cat: "药", use: "exp", power: 50, w: 1 },
+  gift10: { name: "新手礼包（10级）", cat: "其它", use: "later", w: 1 },
+  peach: { name: "【小蟠桃】", cat: "其它", use: "later", w: 3 },
   scroll: { name: "回城卷", cat: "其它", use: "town", w: 0 },
+  petexp: { name: "【宠物经验卷（小）】", cat: "其它", use: "later", w: 1 },
+  whitepill: { name: "〖白嫖丹〗", cat: "药", use: "later", w: 1 },
+  bundle: { name: "藏起来的包袱", cat: "任务", use: "later", w: 1 },
+  luckhp: { name: "【幸运仙丹(血)】", cat: "药", use: "later", w: 1 },
   bean: { name: "〖金豆〗", cat: "其它", w: 1 },
   ticket: { name: "【游乐券】", cat: "其它", w: 1 },
 };
 
 export const MOBS = {
-  crab: { name: "螃蟹", hp: 278, atk: [5, 12], exp: 40, silver: [8, 16], cry: "夹～夹夹～", intro: "一只螃蟹～" },
+  crab: { name: "螃蟹", hp: 278, cry: "夹～夹夹～", intro: "一只螃蟹～" },
+  cavecrab: { name: "洞穴蟹", hp: 609, cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～" },
 };
 
 export const TALENTS = {
@@ -36,9 +42,15 @@ export const TALENTS = {
   },
   qi: {
     lead: "西游天赋，可以大幅提升你的实力！",
-    names: [],
+    names: ["宠物训练", "火焰精通", "寒冰精通", "雷电精通", "全能之王", "致命聚焦", "聚精会神", "幻灵术", "清醒", "破绽聚焦", "跨服装甲"],
+    rule: "============",
   },
 };
+
+export const SHOP_WEP = [
+  ["风回雪舞剑", 3], ["混铁叉", 3], ["寒铁枪", 3], ["亮银枪", 1],
+  ["木杖", 1], ["亮银叉", 1], ["杀威大棒", 1], ["断喉枪", 1],
+];
 
 export const SHOP_CATS = [
   ["all", "全部", 238],
@@ -208,6 +220,146 @@ for (let x = 1; x <= 3; x++) {
   }
 }
 
+ROOMS.b2_2 = {
+  name: "沙滩(2,2)(危)",
+  desc: `${beachWarn}\n沙滩(2,2)，往哪走呢？`,
+  warn: true,
+  npcs: [
+    { id: "crab", name: "螃蟹", img: "px" },
+    { id: "crab", name: "螃蟹", img: "px" },
+    { id: "crab", name: "螃蟹", img: "px" },
+  ],
+  exits: [
+    { dir: "上", to: "c2_1", label: "潮水洞穴(2,1)", key: "2" },
+    { dir: "下", to: "b2_1", label: "沙滩(2,1)", key: "8" },
+    { dir: "左", to: "b1_2", label: "沙滩(1,2)", key: "4" },
+  ],
+};
+room("c2_1", {
+  name: "潮水洞穴(2,1)(危)",
+  desc: "潮水洞穴(2,1)，往哪走呢？",
+  npcs: [{ id: "cavecrab", name: "洞穴蟹", img: "px" }],
+  exits: [
+    { dir: "上", to: "c2_2", label: "潮水洞穴(2,2)", key: "2" },
+    { dir: "下", to: "b2_2", label: "沙滩(2,2)", key: "8" },
+    { dir: "左", to: "c1_1", label: "潮水洞穴(1,1)", key: "4" },
+  ],
+});
+room("c2_2", {
+  name: "潮水洞穴(2,2)",
+  desc: "潮水洞穴(2,2)，往哪走呢？",
+  npcs: [],
+  exits: [{ dir: "下", to: "c2_1", label: "潮水洞穴(2,1)", key: "8" }],
+});
+room("c1_1", {
+  name: "潮水洞穴(1,1)",
+  desc: "潮水洞穴(1,1)，往哪走呢？",
+  npcs: [],
+  exits: [
+    { dir: "上", to: "c1_2", label: "潮水洞穴(1,2)", key: "2" },
+    { dir: "右", to: "c2_1", label: "潮水洞穴(2,1)", key: "6" },
+  ],
+});
+room("c1_2", {
+  name: "潮水洞穴(1,2)",
+  desc: "潮水洞穴(1,2)，往哪走呢？",
+  npcs: [{ id: "turtle", name: "小海龟" }],
+  exits: [{ dir: "下", to: "c1_1", label: "潮水洞穴(1,1)", key: "8" }],
+});
+room("cross", {
+  name: "十字街头",
+  desc: "十字街头。。这里人来人往好不热闹！",
+  npcs: [
+    { id: "furnace", name: "☆白嫖炼丹炉☆" },
+    { id: "zhang", name: "张果老(开封传送)" },
+    { id: "libai", name: "李白(国家传送)" },
+    { id: "hunter", name: "〖活动〗怪物猎人" },
+    { id: "trial", name: "〖活动〗试炼门童" },
+    { id: "guess", name: "〖活动〗火热竞猜大使" },
+    { id: "snow", name: "〖活动〗大雪使者" },
+    { id: "artist", name: "〖活动〗污兮兮得艺术家(冰雪节)" },
+    { id: "snowman", name: "【雪人大师】(冰雪节活动)" },
+    { id: "elderice", name: "〖活动〗冰雪老人（冰雪节）" },
+    { id: "vote", name: "【合区投票】" },
+  ],
+  exits: [
+    { dir: "上", to: "xuanwu", label: "玄武大街", key: "2" },
+    { dir: "下", to: "zhuque", label: "朱雀大街", key: "8" },
+    { dir: "左", to: "baihu", label: "白虎大街", key: "4" },
+    { dir: "右", to: "qinglong", label: "青龙大街", key: "6" },
+  ],
+});
+room("xuanwu", {
+  name: "玄武大街",
+  desc: "这里是玄武大街，西面传来阵阵丝竹声。",
+  npcs: [
+    { id: "xuanju", name: "【玄武居】" },
+    { id: "gatevip", name: "【如意传送门】" },
+    { id: "ruyi", name: "如意特权大使" },
+    { id: "goldgod", name: "〖活动〗金银山山神" },
+    { id: "envoy", name: "国家大使(国家领地开通)" },
+  ],
+  exits: [
+    { dir: "上", to: "xuanwu2", label: "玄武大街", key: "2" },
+    { dir: "下", to: "cross", label: "十字街头", key: "8" },
+    { dir: "左", to: "lefang", label: "长安乐坊", key: "4" },
+    { dir: "右", to: "wuguan", label: "长安武馆", key: "6" },
+  ],
+});
+room("lefang", {
+  name: "长安乐坊(危)",
+  desc: "这里是长安城一家有名的娱乐场所。",
+  npcs: [
+    { id: "marry", name: "招亲大使(与NPC结婚)" },
+    { id: "gongsun", name: "公孙大娘(改变性别)" },
+  ],
+  exits: [
+    { dir: "上", to: "dufang", label: "长安赌坊", key: "2" },
+    { dir: "下", to: "theater", label: "幻想大剧场", key: "8" },
+    { dir: "右", to: "xuanwu", label: "玄武大街", key: "6" },
+  ],
+});
+room("dufang", {
+  name: "长安赌坊",
+  desc: "这里都是来来往往的赌客。",
+  npcs: [{ id: "wheel", name: "大富翁轮盘" }],
+  exits: [{ dir: "下", to: "lefang", label: "长安乐坊", key: "8" }],
+});
+for (const [id, name, back, backLabel] of [
+  ["zhuque", "朱雀大街", "cross", "十字街头"],
+  ["baihu", "白虎大街", "cross", "十字街头"],
+  ["qinglong", "青龙大街", "cross", "十字街头"],
+  ["xuanwu2", "玄武大街", "xuanwu", "玄武大街"],
+  ["wuguan", "长安武馆", "xuanwu", "玄武大街"],
+  ["theater", "幻想大剧场", "lefang", "长安乐坊"],
+]) {
+  room(id, {
+    name,
+    desc: `${name}，往哪走呢？`,
+    npcs: [],
+    exits: [{ dir: "下", to: back, label: backLabel, key: "8" }],
+  });
+}
+room("wangnan", {
+  name: "望南街(危)",
+  desc: "从这里往东可以看到一个大丘陵。",
+  npcs: [{ id: "donkey", name: "跑丢的小毛驴" }],
+  exits: [
+    { dir: "上", to: "wangnan", label: "望南街", key: "2" },
+    { dir: "下", to: "wangnan", label: "望南街", key: "8" },
+    { dir: "左", to: "jinshi", label: "进士场", key: "4" },
+    { dir: "右", to: "shihuang", label: "始皇陵", key: "6" },
+  ],
+});
+room("jinshi", {
+  name: "进士场", desc: "进士场，往哪走呢？", npcs: [],
+  exits: [{ dir: "右", to: "wangnan", label: "望南街", key: "6" }],
+});
+room("shihuang", {
+  name: "始皇陵", desc: "始皇陵，往哪走呢？", npcs: [],
+  exits: [{ dir: "左", to: "wangnan", label: "望南街", key: "4" }],
+});
+
 export const CITIES = ["朱紫国", "宝象国", "乌鸡国", "车迟国", "女儿国", "祭赛国"];
 export const CITY_DAY = {
   宝象国: "周二", 乌鸡国: "周三", 车迟国: "周四", 女儿国: "周五", 祭赛国: "周六",
@@ -231,39 +383,50 @@ export const RANKS = [
 ];
 
 export function expNeed(level) {
-  return 132 + (level - 1) * 103;
+  const known = { 1: 132, 2: 235, 3: 3413, 4: 975 };
+  if (known[level]) return known[level];
+  return 975 + (level - 4) * 103;
 }
-export function maxHp(p) { return 92 + (p.level - 1) * 55; }
-export function maxMp(p) { return 24 + (p.level - 1) * 16; }
+export function maxHp(p) {
+  const base = 92 + (p.level - 1) * 55;
+  return p.level >= 4 ? base + 40 : base;
+}
+export function maxMp(p) {
+  const base = 24 + (p.level - 1) * 16;
+  return p.level >= 4 ? base + 12 : base;
+}
 export function carryMax(p) { return 21000 + (p.level - 1) * 1000; }
 export function storeMax(p) { return 1075 + (p.level - 1) * 75; }
 
 export function equippedBonus(p) {
-  let atk = 0; let def = 0; let mag = 0;
+  const b = { atkLo: 0, atkHi: 0, defLo: 0, defHi: 0 };
   for (const slot of ["weapon", "head", "body"]) {
     const uid = p.equip[slot];
     if (!uid) continue;
     const it = p.bag.find((x) => x.uid === uid);
     if (!it) continue;
     const d = ITEMS[it.id];
-    atk += d.atk || 0;
-    def += d.def || 0;
-    mag += d.mag || 0;
+    b.atkLo += d.atkLo || 0;
+    b.atkHi += d.atkHi || 0;
+    b.defLo += d.defLo || 0;
+    b.defHi += d.defHi || 0;
   }
-  return { atk, def, mag };
+  return b;
 }
 export function atkRange(p) {
-  const b = equippedBonus(p).atk;
-  return [1 + (p.level - 1) * 2 + b, 7 + (p.level - 1) * 7 + b, b];
+  const b = equippedBonus(p);
+  return [1 + (p.level - 1) * 2 + b.atkLo, 7 + (p.level - 1) * 7 + b.atkHi, 0];
 }
 export function defRange(p) {
-  const base = 1 + (p.level - 1) * 2;
-  const b = equippedBonus(p).def;
-  return [base + b, base + b, b];
+  const hi = 1 + (p.level - 1) * 2;
+  const lo = p.level >= 4 ? hi - 1 : hi;
+  const b = equippedBonus(p);
+  return [lo + b.defLo, hi + b.defHi, 0];
 }
 export function magRange(p) {
-  const b = equippedBonus(p).mag;
-  return [(p.level - 1) + b, 1 + (p.level - 1) * 2 + b, b];
+  let hi = 1 + (p.level - 1) * 2;
+  if (p.level >= 4) hi -= 1;
+  return [p.level - 1, hi, 0];
 }
 
 export const SUGGEST = ["浮云", "沉默羔羊", "聆听风雨", "小铃铛"];
