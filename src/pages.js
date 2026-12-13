@@ -803,7 +803,7 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "page", page: "chief"
     const p = s.player;
     if (p.quests.crab === "have") return VIEWS.chief_crab(s);
     if (["leave", "city", "waiter"].includes(p.quests.train)) {
-      const pirates = p.sect === "longgong" && (p.quests.cargo !== "done" || p.quests.coast !== "done");
+      const pirates = p.level >= 8 && (p.quests.cargo !== "done" || p.quests.coast !== "done");
       return `村长家<br/>一位白胡子村长，一看就是饱经风霜的样子~<br/>
 ${pirates ? "村长：什么？海贼又来了？<br/>" : ""}=====================<br/>${backGame(s)}`;
     }

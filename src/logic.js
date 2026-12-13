@@ -539,7 +539,7 @@ function talkFisher(s) {
 
 function talkDabao(s) {
   const p = s.player;
-  if (p.sect !== "longgong" || p.quests.coast === "done") { s.view = "dabao"; return; }
+  if (p.quests.coast === "done" || (p.level < 8 && p.quests.coast !== "have")) { s.view = "dabao"; return; }
   if (p.quests.coast === "have" && p.quests.pirates >= 10) {
     p.quests.coast = "done";
     addExp(p, 13650, s.flash);
@@ -556,7 +556,8 @@ function talkDabao(s) {
 
 function talkNiang(s) {
   const p = s.player;
-  if (p.sect === "longgong" && p.quests.cargo === "have" && p.quests.boxes >= 4 && count(p, "chest") >= 4) {
+  const cargoOpen = p.level >= 8 || p.quests.cargo === "have";
+  if (cargoOpen && p.quests.cargo === "have" && p.quests.boxes >= 4 && count(p, "chest") >= 4) {
     take(p, "chest", 4);
     p.quests.cargo = "done";
     addExp(p, 163000, s.flash);
@@ -568,7 +569,7 @@ function talkNiang(s) {
     s.view = "niang_done";
     return;
   }
-  if (p.sect === "longgong" && p.quests.cargo !== "done") {
+  if (cargoOpen && p.quests.cargo !== "done") {
     if (!p.quests.cargo) p.quests.cargo = "have";
     s.view = "niang_quest";
     return;
