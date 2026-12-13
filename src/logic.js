@@ -1,5 +1,5 @@
 import {
-  ITEMS, MOBS, ROOMS, expNeed, maxHp, maxMp, atkRange,
+  ITEMS, MOBS, ROOMS, expNeed, maxHp, maxMp, atkRange, defRange, playerHit, monsterHit,
 } from "./content.js";
 
 let uid = 1;
@@ -720,7 +720,8 @@ function startFight(s, mobId) {
   if (p.hp <= 0) { s.flash.push("你已经站不稳了。"); s.view = "scene"; return; }
   p.battle = {
     id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [],
-    heal: !!mob.heal, catchable: mob.catchable !== false, mpCost: 0,
+    heal: !!mob.heal || !!mob.regen, catchable: mob.catchable !== false, mpCost: 0,
+    level: mob.level || 0, atk: mob.atk, def: mob.def, mag: mob.mag, regen: mob.regen || 0,
   };
   s.view = mob.intro ? "fight_intro" : "battle";
 }
@@ -731,9 +732,10 @@ function attack(s, flash, skill) {
   if (!b) { s.view = "scene"; return; }
   const mob = MOBS[b.id] || MOBS.crab;
   const slash = skill === "slash" && p.skills.includes("slash");
-  let dmg = mob.punch ? roll(mob.punch[0], mob.punch[1]) : roll(78, 82);
+  const [alo, ahi] = atkRange(p);
+  const mdef = mob.def ? roll(mob.def[0], mob.def[1]) : 0;
+  const dmg = playerHit(roll(alo, ahi), p.level, mdef);
   if (slash) {
-    dmg += roll(20, 25);
     const cost = Math.min(2, p.mp);
     p.mp -= cost;
     b.mpCost = cost;
@@ -782,7 +784,11 @@ function attack(s, flash, skill) {
     s.view = "battle_win";
     return;
   }
-  const hit = mob.hitHi ? roll(mob.hit, mob.hitHi) : (mob.hit || 1);
+  let hit;
+  if (mob.atk) {
+    const [dlo, dhi] = defRange(p);
+    hit = monsterHit(roll(mob.atk[0], mob.atk[1]), roll(dlo, dhi));
+  } else hit = mob.hit || 1;
   p.hp = Math.max(0, p.hp - hit);
   b.lastHit = hit;
   b.log = slash

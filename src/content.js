@@ -13,8 +13,8 @@ export const SLOGAN = "古典神话网游，持神兵利器，降五爪金龙，
 export const ITEMS = {
   rice: { name: "饭团", cat: "药", use: "heal", power: 380, w: 1 },
   wine: { name: "清酒", cat: "药", use: "mana", w: 1 },
-  sword: { name: "短剑", cat: "装备", slot: "weapon", atkLo: 9, atkHi: 13, w: 3 },
-  scarf: { name: "鱼巾", cat: "装备", slot: "head", defLo: 5, defHi: 7, w: 2 },
+  sword: { name: "短剑", cat: "装备", slot: "weapon", kind: "兵器-剑", blurb: "普通的短剑。", atkLo: 9, atkHi: 13, need: 1, w: 3 },
+  scarf: { name: "鱼巾", cat: "装备", slot: "head", kind: "防具-头戴", defLo: 5, defHi: 7, need: 1, w: 2 },
   gift1: { name: "新手礼包（1级）", cat: "其它", use: "gift1", w: 1 },
   gift10: { name: "新手礼包（10级）", cat: "其它", use: "later", w: 1 },
   peach: { name: "【小蟠桃】", cat: "其它", use: "later", w: 3 },
@@ -24,26 +24,26 @@ export const ITEMS = {
   bundle: { name: "藏起来的包袱", cat: "任务", use: "later", w: 1 },
   luckhp: { name: "【幸运仙丹(血)】", cat: "药", use: "later", w: 1 },
   claw: { name: "蟹钳", cat: "任务", use: "later", w: 1 },
-  boots: { name: "破皮靴", cat: "装备", slot: "feet", w: 1 },
-  cap: { name: "牛皮帽", cat: "装备", slot: "head", w: 1 },
-  knife: { name: "剥鱼刀", cat: "装备", slot: "weapon", w: 2 },
-  fork: { name: "铁叉", cat: "装备", slot: "weapon", w: 3 },
-  dragonfork: { name: "五龙叉（40）", cat: "装备", slot: "weapon", w: 3 },
-  icebody: { name: "〖玄冰战甲〗", cat: "装备", slot: "body", w: 3 },
-  icehead: { name: "〖玄冰头盔〗", cat: "装备", slot: "head", w: 2 },
-  icefeet: { name: "〖玄冰战靴〗", cat: "装备", slot: "feet", w: 2 },
-  iceguard: { name: "〖玄冰守护〗", cat: "装备", slot: "wear", w: 1 },
-  icewrist: { name: "〖玄冰手镯〗", cat: "装备", slot: "wrist", w: 1 },
-  bracelet: { name: "新人手镯", cat: "装备", slot: "wrist", w: 1 },
+  boots: { name: "破皮靴", cat: "装备", slot: "feet", kind: "防具-脚穿", blurb: "一双老旧的皮靴。", defLo: 7, defHi: 10, need: 3, w: 2 },
+  cap: { name: "牛皮帽", cat: "装备", slot: "head", kind: "防具-头戴", defLo: 12, defHi: 17, need: 5, w: 3 },
+  knife: { name: "剥鱼刀", cat: "装备", slot: "weapon", kind: "兵器-刀", atkLo: 27, atkHi: 39, w: 5 },
+  fork: { name: "铁叉", cat: "装备", slot: "weapon", kind: "兵器-叉", atkLo: 18, atkHi: 26, magLo: 2, magHi: 2, need: 10, w: 3 },
+  dragonfork: { name: "五龙叉（40）", cat: "装备", slot: "weapon", kind: "兵器-叉", atkLo: 185, atkHi: 268, magLo: 80, magHi: 116, need: 40, w: 20 },
+  icebody: { name: "〖玄冰战甲〗", cat: "装备", slot: "body", kind: "防具-身穿", atkLo: 35, atkHi: 50, defLo: 190, defHi: 275, magLo: 65, magHi: 94, need: 10, w: 5 },
+  icehead: { name: "〖玄冰头盔〗", cat: "装备", slot: "head", kind: "防具-头戴", w: 2 },
+  icefeet: { name: "〖玄冰战靴〗", cat: "装备", slot: "feet", kind: "防具-脚穿", blurb: "（装备绑定）冰的力量！", atkLo: 97, atkHi: 140, defLo: 78, defHi: 113, magLo: 85, magHi: 123, need: 10, w: 5 },
+  iceguard: { name: "〖玄冰守护〗", cat: "装备", slot: "wear", kind: "防具-佩戴", atkLo: 72, atkHi: 104, defLo: 106, defHi: 153, magLo: 122, magHi: 176, need: 10, w: 5 },
+  icewrist: { name: "〖玄冰手镯〗", cat: "装备", slot: "wrist", kind: "防具-手饰", atkLo: 28, atkHi: 40, defLo: 76, defHi: 110, magLo: 85, magHi: 123, need: 10, w: 5 },
+  bracelet: { name: "新人手镯", cat: "装备", slot: "wrist", kind: "防具-手饰", atkLo: 6, atkHi: 8, defLo: 9, defHi: 13, magLo: 3, magHi: 4, need: 5, w: 1 },
   chest: { name: "宝箱", cat: "任务", use: "later", w: 1 },
-  fishcloak: { name: "渔夫斗篷", cat: "装备", slot: "body", w: 2 },
+  fishcloak: { name: "渔夫斗篷", cat: "装备", slot: "body", kind: "防具-身穿", defLo: 15, defHi: 21, need: 5, w: 3 },
   book: { name: "打猎心得", cat: "书籍", use: "book", w: 1 },
   petguide: { name: "宠物指南", cat: "书籍", use: "petguide", w: 1 },
   boatticket: { name: "船票", cat: "任务", use: "later", w: 1 },
   letter: { name: "村长的信", cat: "任务", use: "later", w: 1 },
   peach3k: { name: "【三千年蟠桃】", cat: "其它", use: "later", w: 1 },
-  cloak: { name: "【海贼头子的飘逸斗篷】", cat: "装备", slot: "body", w: 1 },
-  shoes: { name: "牛皮鞋", cat: "装备", slot: "feet", w: 1 },
+  cloak: { name: "【海贼头子的飘逸斗篷】", cat: "装备", slot: "fabao", kind: "防具-法宝", defLo: 35, defHi: 50, magLo: 9, magHi: 13, need: 10, w: 3 },
+  shoes: { name: "牛皮鞋", cat: "装备", slot: "feet", kind: "防具-脚穿", defLo: 13, defHi: 18, need: 5, w: 3 },
   sugar: { name: "冰糖", cat: "药", w: 1 },
   duckegg: { name: "〖中分公鸭宠物蛋〗", cat: "其它", w: 1 },
   bean: { name: "〖金豆〗", cat: "其它", w: 1 },
@@ -51,12 +51,12 @@ export const ITEMS = {
 };
 
 export const MOBS = {
-  crab: { name: "螃蟹", hp: 278, exp: 16, hit: 1, punch: [78, 82], cry: "夹～夹夹～", intro: "一只螃蟹～" },
-  bigcrab: { name: "【大螃蟹】", hp: 1652, exp: 150, hit: 130, punch: [230, 245], cry: "", intro: "" },
+  crab: { name: "螃蟹", hp: 278, exp: 16, level: 1, atk: [1, 7], def: [3, 3], mag: [0, 1], regen: 9, cry: "夹～夹夹～", intro: "一只螃蟹～" },
+  bigcrab: { name: "【大螃蟹】", hp: 1652, exp: 150, level: 9, atk: [23, 70], def: [15, 17], mag: [8, 13], regen: 16, cry: "看什么看？没看过帅哥啊？", intro: "一只特别大的大螃蟹～" },
   turtle: { name: "小海龟", hp: 62, exp: 16, hit: 1, cry: "爬呀爬，爬呀爬~", intro: "萌萌的小海龟~" },
-  cavecrab: { name: "洞穴蟹", hp: 609, exp: 50, hit: 26, punch: [200, 230], cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～", heal: true },
-  pirate: { name: "海贼", hp: 2062, exp: 133, hit: 49, hitHi: 56, catchable: false },
-  boxguard: { name: "海贼", hp: 2062, exp: 133, hit: 49, hitHi: 56, catchable: false },
+  cavecrab: { name: "洞穴蟹", hp: 609, exp: 50, hit: 26, cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～", heal: true },
+  pirate: { name: "海贼", hp: 2062, exp: 133, level: 8, atk: [66, 109], def: [23, 25], mag: [7, 12], regen: 27, catchable: false, cry: "打劫～", intro: "一个带着草帽的海贼～" },
+  boxguard: { name: "海贼", hp: 2062, exp: 133, level: 8, atk: [66, 109], def: [23, 25], mag: [7, 12], regen: 27, catchable: false },
 };
 
 export const TALENTS = {
@@ -599,10 +599,19 @@ export function maxMp(p) {
 export function carryMax(p) { return 21000 + (p.level - 1) * 1000; }
 export function storeMax(p) { return 1075 + (p.level - 1) * 75; }
 
+const BARE = {
+  atkLo: { 1: 1, 2: 3, 4: 7, 6: 11, 9: 17, 12: 57, 13: 59 },
+  atkHi: { 1: 7, 2: 14, 4: 28, 6: 43, 9: 64, 12: 118, 13: 128 },
+  defLo: { 1: 1, 2: 3, 4: 6, 6: 10, 9: 16, 13: 122 },
+  defHi: { 1: 1, 2: 3, 4: 7, 6: 11, 9: 17, 13: 124 },
+  magLo: { 1: 0, 2: 1, 4: 3, 6: 5, 9: 8, 13: 31 },
+  magHi: { 1: 1, 2: 3, 4: 6, 6: 9, 9: 13, 13: 39 },
+};
+
 export function equippedBonus(p) {
-  const b = { atkLo: 0, atkHi: 0, defLo: 0, defHi: 0 };
-  for (const slot of ["weapon", "head", "body"]) {
-    const uid = p.equip[slot];
+  const b = { atkLo: 0, atkHi: 0, defLo: 0, defHi: 0, magLo: 0, magHi: 0 };
+  for (const slot of ["weapon", "head", "body", "feet", "wear", "wrist", "fabao"]) {
+    const uid = p.equip && p.equip[slot];
     if (!uid) continue;
     const it = p.bag.find((x) => x.uid === uid);
     if (!it) continue;
@@ -611,23 +620,33 @@ export function equippedBonus(p) {
     b.atkHi += d.atkHi || 0;
     b.defLo += d.defLo || 0;
     b.defHi += d.defHi || 0;
+    b.magLo += d.magLo || 0;
+    b.magHi += d.magHi || 0;
   }
   return b;
 }
 export function atkRange(p) {
   const b = equippedBonus(p);
-  return [1 + (p.level - 1) * 2 + b.atkLo, 7 + (p.level - 1) * 7 + b.atkHi, 0];
+  return [between(BARE.atkLo, p.level) + b.atkLo, between(BARE.atkHi, p.level) + b.atkHi, 0];
 }
 export function defRange(p) {
-  const hi = 1 + (p.level - 1) * 2;
-  const lo = p.level >= 4 ? hi - 1 : hi;
   const b = equippedBonus(p);
-  return [lo + b.defLo, hi + b.defHi, 0];
+  return [between(BARE.defLo, p.level) + b.defLo, between(BARE.defHi, p.level) + b.defHi, 0];
 }
 export function magRange(p) {
-  let hi = 1 + (p.level - 1) * 2;
-  if (p.level >= 4) hi -= 1;
-  return [p.level - 1, hi, 0];
+  const b = equippedBonus(p);
+  return [between(BARE.magLo, p.level) + b.magLo, between(BARE.magHi, p.level) + b.magHi, 0];
+}
+
+// 人打怪：攻击随机值 × (等级+4) / 4，再减去对方防御。4 级、9 级的上限和实测贴在一起。
+export function playerHit(atk, level, def) {
+  return Math.max(1, Math.floor(atk * (level + 4) / 4) - def);
+}
+// 怪打人：攻击² / (攻击+防御)。海贼、大螃蟹的出手落在这条上；螃蟹打出过 1，这条会给到 1 或 2。
+export function monsterHit(atk, def) {
+  const den = atk + def;
+  if (den <= 0) return 1;
+  return Math.max(1, Math.floor(atk * atk / den));
 }
 
 export const SUGGEST = ["浮云", "沉默羔羊", "聆听风雨", "小铃铛"];

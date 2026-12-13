@@ -376,7 +376,7 @@ ${backGame(s)}`;
       if (!row) return `${label}:${a(s, "使用", { op: "page", page: "bag" })}<br/>`;
       return `${label}:${esc(ITEMS[row.id].name)}&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;${a(s, "卸下", { op: "unequip", slot: key })}<br/>`;
     };
-    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}${slot("feet", "脚穿")}${slot("wear", "佩戴")}${slot("wrist", "手饰")}${p.level >= 10 ? `法宝:${a(s, "使用", { op: "page", page: "bag" })}<br/>` : ""}徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
+    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}${slot("feet", "脚穿")}${slot("wear", "佩戴")}${slot("wrist", "手饰")}${p.level >= 10 ? slot("fabao", "法宝") : ""}徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
   },
   achieve(s) {
     return `--成就首页--<br/>在这里可以查看到各种可达成成就<br/>============<br/>
@@ -425,7 +425,15 @@ ${backGame(s)}`;
     const act = d.slot
       ? a(s, "装备", { op: "equip", uid: row.uid })
       : a(s, "使用", { op: "use", uid: row.uid });
-    return `${esc(d.name)}x${row.n}<br/>${act}<br/>${a(s, "放入仓库", { op: "wh_in", uid: row.uid })}<br/>${a(s, "返回", { op: "page", page: "bag" })}<br/>`;
+    let stat = "";
+    if (d.kind) stat += `道具类别:${esc(d.kind)}<br/>`;
+    if (d.blurb) stat += `${esc(d.blurb)}<br/>`;
+    if (d.atkLo || d.atkHi) stat += `攻击:${d.atkLo || 0}-${d.atkHi || 0}(+0)<br/>`;
+    if (d.defLo || d.defHi) stat += `防御:${d.defLo || 0}-${d.defHi || 0}(+0)<br/>`;
+    if (d.magLo || d.magHi) stat += `魔攻:${d.magLo || 0}-${d.magHi || 0}(+0)<br/>`;
+    if (d.need) stat += `需要等级${d.need}级<br/>`;
+    if (d.kind) stat += `重量:${d.w}<br/>`;
+    return `[我的物品]<br/>${esc(d.name)}<br/>${act}<br/>${stat}${a(s, "返回列表", { op: "page", page: "bag" })}<br/>${a(s, "我的装备", { op: "page", page: "equip" })}<br/>${backGame(s)}`;
   },
   store(s) {
     const p = s.player;
@@ -983,9 +991,9 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     const b = s.player.battle;
     if (!b) return VIEWS.scene(s);
     const room = ROOMS[s.player.room] || { name: "" };
-    const verb = b.id === "cavecrab" ? "攻击洞穴蟹" : b.id === "turtle" ? "攻击小海龟" : "攻击螃蟹";
-    return `${esc(room.name)}<br/>${esc(b.intro)}<br/>${a(s, verb, { op: "attack" })}<br/>
-<img src="/px.svg" alt="${esc(b.name)}"/><br/><br/>螃蟹：夹～夹夹～<br/>=====================<br/><br/>${backGame(s)}`;
+    const pic = b.id === "crab" && s.player.settings.pic ? `<img src="/px.svg" alt="${esc(b.name)}"/><br/>` : "";
+    const cry = b.cry ? `${esc(b.name)}：${esc(b.cry)}<br/>` : "";
+    return `${esc(room.name)}<br/>${esc(b.intro || "")}<br/>${a(s, `攻击${b.name}`, { op: "attack" })}<br/>${pic}${cry}=====================<br/>${backGame(s)}`;
   },
   battle(s) {
     const p = s.player;
@@ -1024,7 +1032,9 @@ ${a(s, "我的状态", { op: "page", page: "status" })}`;
   inspect(s) {
     const b = s.player.battle;
     if (!b) return `对方已离开<br/>${backGame(s)}`;
-    return `${esc(b.name)}<br/>HP:${b.hp}/${b.max}<br/>${a(s, "返回", { op: "page", page: "battle" })}<br/>`;
+    if (!b.atk) return `${esc(b.name)}<br/>HP:${b.hp}/${b.max}<br/>${a(s, "返回战斗", { op: "page", page: "battle" })}<br/>`;
+    const span = (pair) => `${pair[0]}-${pair[1]}`;
+    return `${esc(b.name)}<br/>等级:${b.level}级<br/>体力:${b.hp}/${b.max}<br/>攻击:${span(b.atk)}<br/>防御:${span(b.def)}<br/>魔攻:${span(b.mag)}<br/>独立攻击:0<br/>独立防御:0<br/>自愈量：${b.regen || 0}<br/>攻击元素:冰+???&nbsp;&nbsp;火+???&nbsp;&nbsp;&nbsp;雷+???<br/>防御元素:冰+???&nbsp;&nbsp;火+???&nbsp;&nbsp;&nbsp;雷+???<br/>${a(s, "返回战斗", { op: "page", page: "battle" })}<br/>==========<br/>${a(s, "我的状态", { op: "page", page: "status" })}`;
   },
   slots(s) {
     const choices = ["普攻", "查看", "逃跑", "空"];
