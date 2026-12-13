@@ -1,0 +1,465 @@
+import {
+  ITEMS, MOBS, expNeed, maxHp, maxMp, atkRange,
+} from "./content.js";
+
+let uid = 1;
+function nextUid() { uid += 1; return uid; }
+function roll(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+
+export function freshPlayer(name, sex) {
+  const p = {
+    name, sex,
+    id: 10000000 + Math.floor(Math.random() * 8000000),
+    level: 1, exp: 95, silver: 1314,
+    hp: 92, mp: 24,
+    title: "普通百姓", vip: 0, kill: false,
+    sign: "这家伙很懒,什么都没有留下.",
+    soul: 0, fame: 0, charm: 0,
+    room: "chief",
+    bag: [], store: [],
+    equip: { weapon: null, head: null, body: null },
+    quests: { worry: "have", crab: "", crabs: 0 },
+    giftsClaimed: false,
+    settings: {
+      pic: true, pub: true, country: true, pm: true, scene: true, battle: true,
+      keep: true, msgCount: 3, listSize: 8, chatOn: true, rejectGift: false,
+    },
+    phone: "", qkl: "", qklOn: false, qklOk: true,
+    blacklist: [],
+    friends: [],
+    partner: "", master: "", pupils: [],
+    country: "",
+    house: "",
+    pet: null,
+    battle: null,
+    slots: ["普攻", "", "", "", "", "", "查看", "逃跑"],
+    wheel: { a: "A", b: "A", c: "A", spins: 0 },
+    beanSide: "",
+    noticed: false,
+    chiefStep: 0,
+    auction: [],
+    pass: "",
+    starterShown: false,
+    talentTab: "wu",
+    cupPick: "",
+  };
+  give(p, "rice", 10);
+  give(p, "wine", 10);
+  give(p, "sword", 1);
+  give(p, "scarf", 1);
+  give(p, "gift1", 1);
+  give(p, "peach", 3);
+  p.hp = maxHp(p);
+  p.mp = maxMp(p);
+  return p;
+}
+
+export function give(p, id, n) {
+  const def = ITEMS[id];
+  if (!def) return;
+  if (def.slot) {
+    for (let i = 0; i < n; i++) p.bag.push({ uid: nextUid(), id, n: 1 });
+    return;
+  }
+  const row = p.bag.find((x) => x.id === id && !ITEMS[id].slot);
+  if (row) row.n += n;
+  else p.bag.push({ uid: nextUid(), id, n });
+}
+
+export function take(p, id, n) {
+  let left = n;
+  for (const row of p.bag) {
+    if (row.id !== id) continue;
+    const u = Math.min(row.n, left);
+    row.n -= u; left -= u;
+    if (!left) break;
+  }
+  p.bag = p.bag.filter((x) => x.n > 0);
+  return left === 0;
+}
+
+export function count(p, id) {
+  return p.bag.filter((x) => x.id === id).reduce((s, x) => s + x.n, 0);
+}
+
+export function bagWeight(p) {
+  return p.bag.reduce((s, x) => s + x.n * (ITEMS[x.id].w ?? 1), 0);
+}
+export function storeWeight(p) {
+  return p.store.reduce((s, x) => s + x.n * (ITEMS[x.id].w ?? 1), 0);
+}
+
+function addExp(p, n, flash) {
+  p.exp += n;
+  flash.push(`经验+${n}`);
+  let guard = 0;
+  while (p.level < 99 && p.exp >= expNeed(p.level) && guard < 30) {
+    p.exp -= expNeed(p.level);
+    p.level += 1;
+    p.hp = maxHp(p);
+    p.mp = maxMp(p);
+    flash.push(`升级了，你目前为${p.level}级！`);
+    guard += 1;
+  }
+}
+
+function heal(p, n) { p.hp = Math.min(maxHp(p), p.hp + n); }
+function mana(p, n) { p.mp = Math.min(maxMp(p), p.mp + n); }
+
+export function dispatch(s, action) {
+  const flash = s.flash;
+  const p = s.player;
+  const op = action.op;
+  if (op === "page") { s.view = action.page; s.arg = action.arg ?? null; return; }
+  if (op === "home") { s.phase = "portal"; s.view = "portal"; return; }
+  if (op === "enter") {
+    if (p && p.qklOn && !p.qklOk) { s.view = "qkl_ask"; return; }
+    if (!p.noticed) { s.phase = "notice"; s.view = "notice"; return; }
+    s.phase = "play"; s.view = "scene"; return;
+  }
+  if (op === "story") {
+    if (action.step === "dream") { s.story = 3; s.view = "story"; return; }
+    if (action.step === "left") { s.phase = "notice"; s.view = "notice"; return; }
+    if (action.step === "replay") { s.story = 3; s.view = "story"; return; }
+    s.story += 1;
+    if (s.story > 3) { s.phase = "notice"; s.view = "notice"; }
+    else s.view = "story";
+    return;
+  }
+  if (op === "notice_ok") { p.noticed = true; s.phase = "play"; s.view = "scene"; return; }
+  if (!p) { s.view = "register"; return; }
+
+  if (op === "move") {
+    if (p.battle) { s.view = "battle"; return; }
+    p.room = action.to; s.view = "scene"; return;
+  }
+  if (op === "town") {
+    if (!take(p, "scroll", 1)) { flash.push("没有回城卷。"); s.view = "scene"; return; }
+    p.room = "chief"; p.battle = null;
+    s.view = "scene"; return;
+  }
+  if (op === "quick") {
+    if (p.quests.crab !== "have") { flash.push("现在没有可以快速进行的任务。"); s.view = "scene"; return; }
+    if (p.silver < 100) { flash.push("银两不足100两。"); s.view = "scene"; return; }
+    p.silver -= 100; flash.push("银两-100");
+    p.room = "b2_1"; s.view = "scene"; return;
+  }
+  if (op === "npc") return npc(s, action.id, flash);
+  if (op === "chief_go") return chiefContinue(s);
+  if (op === "fight") return startFight(s, flash);
+  if (op === "attack") return attack(s, flash);
+  if (op === "inspect") { s.view = "inspect"; return; }
+  if (op === "slot_empty") { flash.push("这个快捷是空的。"); s.view = "battle"; return; }
+  if (op === "use") return useItem(s, action.uid, flash);
+  if (op === "equip") return equip(s, action.uid, flash);
+  if (op === "unequip") {
+    if (p.equip[action.slot]) p.equip[action.slot] = null;
+    s.view = "equip"; return;
+  }
+  if (op === "search") { s.view = "bag"; s.arg = String(action.kw || ""); return; }
+  if (op === "bagcat") { s.view = "bag"; s.arg = action.cat || ""; return; }
+  if (op === "claim_banner") {
+    if (p.level < 10) { s.view = "scene"; return; }
+    p.giftsClaimed = true;
+    s.view = "gift_claim"; return;
+  }
+  if (op === "toggle") {
+    p.settings[action.key] = !p.settings[action.key];
+    s.view = action.back || "display"; return;
+  }
+  if (op === "display_save") {
+    p.settings.keep = action.keep !== "0";
+    let mc = parseInt(action.msg, 10); if (!(mc >= 1 && mc <= 20)) mc = 3;
+    let ls = parseInt(action.list, 10); if (!(ls >= 1 && ls <= 40)) ls = 8;
+    p.settings.msgCount = mc; p.settings.listSize = ls;
+    s.view = "display"; return;
+  }
+  if (op === "phone") {
+    p.phone = String(action.tel || "").replace(/\D/g, "").slice(0, 11);
+    s.view = "phone"; return;
+  }
+  if (op === "qkl_on") { s.view = "qkl_set"; return; }
+  if (op === "qkl_set") {
+    const neu = String(action.neu || "");
+    if (!neu) { s.view = "qkl_set"; return; }
+    p.qkl = neu; p.qklOn = true; p.qklOk = true;
+    flash.push("西游乾坤锁已开启。"); s.view = "func"; return;
+  }
+  if (op === "qkl_check") {
+    if (p.qkl === String(action.pw || "")) { p.qklOk = true; s.phase = "play"; s.view = "scene"; return; }
+    flash.push("密码不对。"); s.view = "qkl_ask"; return;
+  }
+  if (op === "chat_flag") { p.settings.chatOn = action.on === "1"; s.view = "scene"; return; }
+  if (op === "gift_flag") {
+    p.settings.rejectGift = action.reject === "1";
+    flash.push(p.settings.rejectGift ? "已关闭！" : "已打开！");
+    s.view = "gift_result"; return;
+  }
+  if (op === "logout") {
+    s.phase = "portal"; s.view = "portal";
+    if (p.qklOn) p.qklOk = false;
+    return;
+  }
+  if (op === "save") { flash.push("保存数据成功"); s.view = "saved"; return; }
+  if (op === "kill") { p.kill = !p.kill; s.view = "status"; return; }
+  if (op === "rename") {
+    const name = String(action.name || "").trim();
+    if (!name || [...name].length > 6) { flash.push("名字长度不能超过限制"); s.view = "rename"; return; }
+    if (s.taken && s.taken(name, p)) { flash.push(`你输入的名字“${name}”已被人占用，请使用“${name}01”等`); s.view = "rename"; return; }
+    p.name = name; s.view = "status"; return;
+  }
+  if (op === "sign") {
+    p.sign = String(action.sign || "").slice(0, 40) || p.sign;
+    s.view = "status"; return;
+  }
+  if (op === "chat") {
+    const text = String(action.text || "").trim().slice(0, 120);
+    if (!text) { s.view = "chat"; return; }
+    s.world.chat.push({ who: p.name, channel: action.channel || "pub", text, at: Date.now() });
+    s.world.chat = s.world.chat.slice(-40);
+    if (p.settings.keep) s.draft = text; else s.draft = "";
+    s.view = "chat"; s.arg = action.channel || "pub"; return;
+  }
+  if (op === "pm") {
+    const to = String(action.to || "").trim().slice(0, 12);
+    const text = String(action.text || "").trim().slice(0, 80);
+    if (to && text) {
+      s.world.mail.push({ to, from: p.name, text, at: Date.now() });
+      s.world.mail = s.world.mail.slice(-40);
+    }
+    s.view = "mail"; return;
+  }
+  if (op === "black_add") {
+    const name = String(action.name || "").trim();
+    if (name && !p.blacklist.includes(name)) p.blacklist.push(name);
+    s.view = "black"; return;
+  }
+  if (op === "black_del") { p.blacklist = p.blacklist.filter((x) => x !== action.name); s.view = "black"; return; }
+  if (op === "friend_add") {
+    const name = String(action.name || "").trim();
+    if (name && name !== p.name && !p.friends.includes(name)) p.friends.push(name);
+    s.view = "friends_list"; return;
+  }
+  if (op === "wheel") return wheel(s, action, flash);
+  if (op === "bean_put") {
+    if (!take(p, "bean", 1)) { flash.push("你没有〖金豆〗。"); s.view = "fun"; return; }
+    p.beanSide = action.side;
+    flash.push(`你把〖金豆〗放在了${action.side === "L" ? "左手" : "右手"}。`);
+    s.view = "fun"; return;
+  }
+  if (op === "bean_guess") {
+    if (!p.beanSide) { flash.push("还没有人放金豆。"); s.view = "fun"; return; }
+    if (action.side === p.beanSide) { give(p, "bean", 2); flash.push("猜中了，金豆归你。"); }
+    else flash.push("没猜中。");
+    p.beanSide = ""; s.view = "fun"; return;
+  }
+  if (op === "mole") {
+    if (!take(p, "ticket", 1)) { flash.push("需要【游乐券】x1。"); s.view = "fun"; return; }
+    if (Math.random() < 0.5) { give(p, "bean", 1); flash.push("打中了！得到〖金豆〗x1"); }
+    else flash.push("地鼠跑了。");
+    s.view = "fun"; return;
+  }
+  if (op === "country_make") {
+    const name = String(action.name || "").trim();
+    if ([...name].length < 2 || [...name].length > 6) { flash.push("国家名字2到6个字。"); s.view = "country_make"; return; }
+    if (s.world.countries.find((c) => c.name === name)) { flash.push("已经有这个国家。"); s.view = "country_make"; return; }
+    s.world.countries.push({ name, members: 1, cap: 30 });
+    p.country = name;
+    flash.push(`国家【${name}】建立了。`);
+    s.view = "country"; return;
+  }
+  if (op === "country_join") {
+    const ctry = s.world.countries.find((c) => c.name === action.name);
+    if (!ctry) { s.view = "country_list"; return; }
+    if (ctry.members >= ctry.cap) { flash.push("这个国家已经满了。"); s.view = "country_list"; return; }
+    if (p.country && p.country !== ctry.name) {
+      const old = s.world.countries.find((c) => c.name === p.country);
+      if (old) old.members = Math.max(0, old.members - 1);
+    }
+    if (p.country !== ctry.name) ctry.members += 1;
+    p.country = ctry.name;
+    s.view = "country"; return;
+  }
+  if (op === "pass") {
+    p.pass = String(action.pw || "").slice(0, 30);
+    flash.push("密码已改。"); s.view = "portal"; return;
+  }
+  if (op === "cup") { p.cupPick = String(action.team || "").slice(0, 20); s.view = "rank"; s.arg = "cup"; return; }
+  if (op === "feedback") {
+    const text = String(action.text || "").trim().slice(0, 200);
+    if (text) {
+      s.world.feedback.push({ who: p.name, text, at: Date.now() });
+      s.world.feedback = s.world.feedback.slice(-40);
+    }
+    s.view = "siege"; return;
+  }
+  if (op === "slot") {
+    const i = Number(action.i);
+    if (i >= 0 && i < 8) p.slots[i] = String(action.skill || "");
+    s.view = "slots"; return;
+  }
+  if (op === "talent_tab") { p.talentTab = action.tab; s.view = "talent"; return; }
+  if (op === "wh_in") {
+    const row = p.bag.find((x) => x.uid === Number(action.uid));
+    if (row) {
+      p.store.push({ ...row });
+      for (const slot of Object.keys(p.equip)) if (p.equip[slot] === row.uid) p.equip[slot] = null;
+      p.bag = p.bag.filter((x) => x.uid !== row.uid);
+    }
+    s.view = "bag"; return;
+  }
+  if (op === "wh_out") {
+    const i = p.store.findIndex((x) => x.uid === Number(action.uid));
+    if (i >= 0) p.bag.push(p.store.splice(i, 1)[0]);
+    s.view = "store"; return;
+  }
+  if (op === "shield") {
+    if (p.level < 70) { s.view = "shield"; return; }
+    p.shield = !p.shield; s.view = "shield"; return;
+  }
+  if (op === "auction_add") {
+    const row = p.bag.find((x) => x.uid === Number(action.uid));
+    const price = Math.max(1, parseInt(action.price, 10) || 1);
+    if (row) {
+      p.auction.push({ id: row.id, n: 1, price, uid: row.uid });
+      if (ITEMS[row.id].slot || row.n === 1) p.bag = p.bag.filter((x) => x.uid !== row.uid);
+      else row.n -= 1;
+    }
+    s.view = "auction_mine"; return;
+  }
+  s.view = s.view || "scene";
+}
+
+function npc(s, id, flash) {
+  const p = s.player;
+  s.arg = id;
+  if (id === "chief") {
+    if (p.chiefStep === 0) {
+      p.chiefStep = 1;
+      give(p, "scroll", 15);
+      s.view = "chief1";
+      return;
+    }
+    if (p.quests.crab === "have" && p.quests.crabs >= 4) {
+      p.quests.crab = "done";
+      s.view = "chief_done";
+      return;
+    }
+    s.view = "chief";
+    return;
+  }
+  if (id === "jar") { s.view = p.level >= 60 ? "jar" : "jar_lock"; return; }
+  if (id === "vendor") { s.view = "auction"; return; }
+  if (id === "crab") { return startFight(s, flash); }
+  if (id === "redzhen" || id === "icezhen") { s.view = "zhen"; s.arg = id; return; }
+  if (id === "jinao") { s.view = "camp"; return; }
+  s.view = "npc";
+  s.arg = id;
+}
+
+function chiefContinue(s) {
+  const p = s.player;
+  const flash = s.flash;
+  if (p.quests.worry === "have") {
+    p.quests.worry = "done";
+    p.quests.crab = "have";
+    addExp(p, 153, flash);
+    give(p, "rice", 15);
+    flash.push("得到饭团x15");
+    s.view = "chief_crab";
+    return;
+  }
+  if (p.quests.crab === "have" && p.quests.crabs >= 4) {
+    p.quests.crab = "done";
+    s.view = "chief_done";
+    return;
+  }
+  s.view = "chief_crab";
+}
+
+function startFight(s, flash) {
+  const p = s.player;
+  if (p.hp <= 0) { flash.push("你已经站不稳了。"); s.view = "scene"; return; }
+  const mob = MOBS.crab;
+  p.battle = { id: "crab", name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, log: [] };
+  s.view = "fight_intro";
+}
+
+function attack(s, flash) {
+  const p = s.player;
+  const b = p.battle;
+  if (!b) { s.view = "scene"; return; }
+  const [lo, hi] = atkRange(p);
+  const dmg = Math.max(1, roll(lo, hi));
+  b.hp -= dmg;
+  b.log = [`你对${b.name}造成了${dmg}点伤害。`];
+  if (b.hp <= 0) {
+    const mob = MOBS.crab;
+    addExp(p, mob.exp, flash);
+    const sil = roll(mob.silver[0], mob.silver[1]);
+    p.silver += sil;
+    flash.push(`银两+${sil}`);
+    if (p.quests.crab === "have") p.quests.crabs += 1;
+    if (p.quests.crab === "have" && p.quests.crabs >= 4) flash.push("螃蟹打够了，用回城卷回村长家。");
+    p.battle = null;
+    s.view = "scene";
+    return;
+  }
+  const mob = MOBS.crab;
+  const hit = roll(mob.atk[0], mob.atk[1]);
+  p.hp -= hit;
+  b.log.push(`${b.name}对你造成了${hit}点伤害。`);
+  b.log.push(mob.cry);
+  if (p.hp <= 0) {
+    p.hp = 1; p.battle = null; p.room = "chief";
+    flash.push("你被打回了村长家，还剩1点生命。");
+    s.view = "scene"; return;
+  }
+  s.view = "battle";
+}
+
+function useItem(s, uid, flash) {
+  const p = s.player;
+  const row = p.bag.find((x) => x.uid === Number(uid));
+  if (!row) { s.view = "bag"; return; }
+  const def = ITEMS[row.id];
+  if (def.slot) return equip(s, uid, flash);
+  if (def.use === "heal") { take(p, row.id, 1); heal(p, def.power); flash.push(`使用了${def.name}。生命回复了${def.power}。`); }
+  else if (def.use === "mana") { take(p, row.id, 1); mana(p, def.power); flash.push(`使用了${def.name}。内力回复了${def.power}。`); }
+  else if (def.use === "exp") { take(p, row.id, 1); addExp(p, def.power, flash); }
+  else if (def.use === "town") return dispatch(s, { op: "town" });
+  else if (def.use === "gift1") {
+    flash.push("新手礼包（1级）的打开结果，参考服这一页还没点开，先不凭空写里面的东西。");
+    s.view = "bag"; return;
+  } else flash.push("这个现在不能使用。");
+  s.view = p.battle ? "battle" : "bag";
+}
+
+function equip(s, uid, flash) {
+  const p = s.player;
+  const row = p.bag.find((x) => x.uid === Number(uid));
+  if (!row || !ITEMS[row.id].slot) { s.view = "bag"; return; }
+  p.equip[ITEMS[row.id].slot] = row.uid;
+  flash.push(`装备了${ITEMS[row.id].name}。`);
+  s.view = "bag";
+}
+
+function wheel(s, action, flash) {
+  const p = s.player;
+  if (p.wheel.spins >= 300) { flash.push("今日转动次数已满。"); s.view = "fun"; return; }
+  const bet = Math.max(0, parseInt(action.bet, 10) || 0);
+  if (bet < 1) { flash.push("写下下注金额。"); s.view = "wheel"; return; }
+  if (p.silver < bet) { flash.push("银两不够。"); s.view = "wheel"; return; }
+  const marks = ["◆", "◇", "△"];
+  p.wheel.a = marks[roll(0, 2)];
+  p.wheel.b = marks[roll(0, 2)];
+  p.wheel.c = marks[roll(0, 2)];
+  p.wheel.spins += 1;
+  p.silver -= bet;
+  const { a, b, c } = p.wheel;
+  if (a === b && b === c) { p.silver += bet * 50; flash.push(`三个一样，得到${bet * 50}两。`); }
+  else if (a === b || b === c) { p.silver += bet * 5; flash.push(`两个靠在一起，得到${bet * 5}两。`); }
+  else if (a === c) { p.silver += bet * 3; flash.push(`两个分开，得到${bet * 3}两。`); }
+  else flash.push("三个不一样，输掉下注金额。");
+  s.view = "fun";
+}

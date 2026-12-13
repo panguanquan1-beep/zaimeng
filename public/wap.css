@@ -1,0 +1,18 @@
+body {
+  margin: 0;
+  background: #fff;
+  color: #111;
+  font: 16px/1.45 "Songti SC", "Noto Serif SC", "Songti", serif;
+}
+.sheet {
+  max-width: 440px;
+  margin: 0 auto;
+  padding: 8px 10px 36px;
+}
+a { color: #0000ee; text-decoration: none; }
+a:hover { text-decoration: underline; }
+input, select, button { font: inherit; }
+.num { color: #888; font-size: 12px; margin-left: 1px; }
+.jump { margin-top: 6px; }
+hr.line { border: 0; border-top: 1px solid #ccc; margin: 6px 0; }
+img.mark { width: 16px; height: 16px; vertical-align: text-bottom; }
