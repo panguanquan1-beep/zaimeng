@@ -9,17 +9,15 @@ import { loadDb, saveDb } from "./src/store.js";
 import { atkRange, defRange, magRange } from "./src/content.js";
 
 const PORT = 4317;
-const db = loadDb();
-if (!db.world) db.world = { chat: [], mail: [], countries: [], feedback: [] };
-if (!db.sessions) db.sessions = [];
-const sessions = new Map(db.sessions.map((s) => [s.sid, s]));
+let db = { sessions: [], world: null, login: 0 };
+const sessions = new Map();
 
 function persist() {
   db.sessions = [...sessions.values()].map((s) => {
     const { refs, flash, roster, counts, taken, ...rest } = s;
     return rest;
   });
-  saveDb(db);
+  return saveDb(db);
 }
 
 function namesTaken(name, except) {
@@ -57,11 +55,11 @@ function decorate(s) {
   return s;
 }
 
-function render(s) {
+async function render(s) {
   decorate(s);
   resetRefs(s);
   const html = page(s, renderView(s));
-  persist();
+  await persist();
   return html;
 }
 
@@ -176,9 +174,9 @@ const server = http.createServer(async (req, res) => {
       else apply(s, action);
     } else if (url.pathname === "/reg") apply(s, { op: "reg", name: body.name, sex: body.sex });
     else apply(s, body);
+    await persist();
     res.writeHead(302, { Location: "/" });
     res.end();
-    persist();
     return;
   }
   if (url.pathname === "/go") {
@@ -186,14 +184,20 @@ const server = http.createServer(async (req, res) => {
     const action = s.refs && s.refs[n - 1];
     if (!action) s.flash = ["参考号不对"];
     else apply(s, action);
+    await persist();
     res.writeHead(302, { Location: "/" });
     res.end();
-    persist();
     return;
   }
-  const html = render(s);
+  const html = await render(s);
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(html);
 });
+
+const loaded = await loadDb();
+db = loaded;
+if (!db.world) db.world = { chat: [], mail: [], countries: [], feedback: [] };
+if (!db.sessions) db.sessions = [];
+for (const s of db.sessions) sessions.set(s.sid, s);
 
 server.listen(PORT, "127.0.0.1");
