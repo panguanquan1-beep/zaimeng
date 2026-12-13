@@ -1,5 +1,5 @@
 import {
-  ZONE, QQ, REPORT_QQ, QKL_QQ, GIFT_BANNER, SLOGAN, ITEMS, ROOMS, TALENTS,
+  ZONE, QQ, REPORT_QQ, QKL_QQ, GIFT_BANNER, GIFT_BANNER_20, SLOGAN, ITEMS, ROOMS, TALENTS,
   SHOP_CATS, SHOP_WEP, GUIDES, LETTER, TERMS, CITIES, CITY_DAY, RANKS, SUGGEST,
   expNeed, maxHp, maxMp, carryMax, storeMax, atkRange, defRange, magRange,
 } from "./content.js";
@@ -49,12 +49,10 @@ function banner(s) {
   const p = s.player;
   if (!p.settings.scene) return "";
   const img = `<img src="/gth.svg" alt="感叹号"/>`;
-  const text = GIFT_BANNER;
-  if (p.level >= 10 && !p.giftsClaimed) {
-    return `<font color="red">${img}${a(s, text, { op: "claim_banner" })}</font><br/>`;
-  }
-  if (p.giftsClaimed) return "";
-  return `<font color="red">${img}${esc(text)}</font><br/>`;
+  const text = p.giftsClaimed ? GIFT_BANNER_20 : GIFT_BANNER;
+  const line = `<font color="red">${img}${esc(text)}</font><br/>`;
+  if (p.level >= 10 && !p.giftsClaimed) return `${line}${a(s, "领取", { op: "claim_banner" })}<br/>`;
+  return line;
 }
 
 const VIEWS = {
@@ -131,6 +129,10 @@ ${a(s, "返回游戏", { op: "notice_ok" })}<br/>`;
   },
   scene(s) {
     const p = s.player;
+    if (p.level >= 10 && !p.sawLv10) {
+      return `再次欢迎来到再梦西游(http://3gyx.cn)，你现在已经达到10级了，开启新的装备栏(【法宝】)，快点击状态—装备看看吧！<br/>
+${a(s, "继续", { op: "lv10_ok" })}<br/>`;
+    }
     const room = ROOMS[p.room] || ROOMS.chief;
     let top = flash(s);
     if (!p.starterShown) {
@@ -347,7 +349,7 @@ ${backGame(s)}`;
       if (!row) return `${label}:${a(s, "使用", { op: "page", page: "bag" })}<br/>`;
       return `${label}:${esc(ITEMS[row.id].name)}&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;${a(s, "卸下", { op: "unequip", slot: key })}<br/>`;
     };
-    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}脚穿:${a(s, "使用", { op: "page", page: "bag" })}<br/>佩戴:${a(s, "使用", { op: "page", page: "bag" })}<br/>手饰:${a(s, "使用", { op: "page", page: "bag" })}<br/>徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
+    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}脚穿:${a(s, "使用", { op: "page", page: "bag" })}<br/>佩戴:${a(s, "使用", { op: "page", page: "bag" })}<br/>手饰:${a(s, "使用", { op: "page", page: "bag" })}<br/>${p.level >= 10 ? `法宝:${a(s, "使用", { op: "page", page: "bag" })}<br/>` : ""}徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
   },
   achieve(s) {
     return `--成就首页--<br/>在这里可以查看到各种可达成成就<br/>============<br/>
@@ -415,6 +417,8 @@ ${backGame(s)}`;
     if (q.donkey === "have") list.push("跑丢的小毛驴");
     if (q.claw === "have") list.push("收集蟹钳");
     if (q.train === "cave") list.push("洞穴蟹");
+    if (q.train === "big") list.push("大螃蟹");
+    if (q.train === "leave" || q.train === "city") list.push("离开前夕");
     let body = "[我的任务]<br/>";
     if (!list.length) body += "你没有正在进行的任务<br/>";
     list.forEach((name, i) => {
@@ -949,7 +953,54 @@ ${a(s, "我的状态", { op: "page", page: "status" })}`;
     return body + a(s, "返回", { op: "page", page: s.player.battle ? "battle" : "scene" }) + "<br/>";
   },
   gift_claim(s) {
-    return `${esc(GIFT_BANNER)}<br/>领取页的发放内容，参考服在2级时没有打开。<br/>${backGame(s)}`;
+    return `${flash(s)}${backScene(s)}`;
+  },
+  chief_big(s) {
+    return `东海渔村<br/>【在未知巢穴杀掉【大螃蟹】x1】村长：有人在洞穴内发现了一只大螃蟹，希望你能除掉它，以解决祸患。【注意及时换装备与补血】<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  chief_big_done(s) {
+    return `${flash(s)}【跟村长说话】村长：这下好了，解决了螃蟹祸患。<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  chief_leave(s) {
+    return `${flash(s)}【在码头处从船长传送到长安城与店小二说话】村长：这是给你的船票，你去码头找船夫吧，他会送你出村的。顺便将这封信带给南城客栈的店小二。走之前看看渔村的村民吧，大家都舍不得你离开！对了，长安当铺的董老板，曾与我有点交情，有什么困难，可以去找他！<br/>
+${a(s, "快速进行任务(100两)", { op: "quick" })}<br/>
+-----------------------------<br/>-----------------------------<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  boat_ask(s) {
+    return `${flash(s)}东海渔村<br/>船夫：小伙子你要去哪啊？有船票没？<br/>${a(s, "返回游戏", { op: "npc", id: "boat" })}<br/>`;
+  },
+  boat_show(s) {
+    return `${esc(s.player.name)}：你是说这个吗？<br/>${a(s, "继续", { op: "npc", id: "boat" })}<br/>`;
+  },
+  boat_go(s) {
+    return `${flash(s)}东海渔村<br/>船夫：就是它了。上船吧，你坐好了。开船咯~<br/>
+${a(s, "返回船夫（传送）", { op: "npc", id: "boat" })}<br/>${backGame(s)}`;
+  },
+  boat_list(s) {
+    const go = s.player.quests.train === "city" || s.player.quests.train === "waiter"
+      ? `${a(s, "长安城（免费）", { op: "page", page: "sect" })}<br/>`
+      : "";
+    return `码头（去长安）<br/>船夫：我是这里的船老大，想离开渔村找我就对了。<br/>要移动到那个区域？<br/>${go}=====================<br/>${backGame(s)}`;
+  },
+  sect(s) {
+    return `你已经来到了【长安城】想要在西游世界更好的行走，必须要进入一个门派学习更高的武学！<br/>请选择您的所属门派<br/>
+龙宫（物攻）<br/>说这龙王于天庭中官非极品，但在凡间却数他四人为尊。近年来凡间出了若干异人，专和龙王作对，使得龙宫水族与日俱减。且因龙族之庞大，难免出些不肖子弟。为了一面清理门户，一面与外敌对抗，东海龙王敖广力创龙宫一派，希望收罗天下有识之士，借以壮大龙宫。<br/>拜师<br/>
+将军府（物攻）<br/>唐高祖李渊由太原起兵，短短几十年间打下了李家天下，不靠着秦王李世民手下网罗的一批文人武将是不可能的。这般将领中又以秦琼，罗成，和程咬金三人立功最多。<br/>拜师<br/>
+方寸山（魔攻）<br/>灵台方寸山开山祖师是菩提祖师。方寸山门规严谨，要求门下弟子做事端庄。武功方面初进极易，而后对悟性要求极高。<br/>拜师<br/>
+--------------<br/>${a(s, "返回十字街头", { op: "move", to: "cross" })}<br/>${backGame(s)}`;
+  },
+  waiter_ask(s) {
+    return `长安城<br/>店小二：你就是东海渔村村长介绍你来的？<br/>${a(s, "返回店小二", { op: "npc", id: "waiter" })}<br/>${backGame(s)}`;
+  },
+  waiter_done(s) {
+    return `${flash(s)}长安城<br/>【10级后跟店小二说话，可以使用蟠桃或者做其他支线任务】${esc(s.player.name)}：嗯，小二哥，这有村长给你的信。店小二：我知道了，我这儿还有事，等你10级了再来找我把！你可以去当铺董老板那儿看看又没有合适的鞋子！<br/>
+${a(s, "返回店小二", { op: "npc", id: "waiter" })}<br/>${backGame(s)}`;
+  },
+  waiter_shop(s) {
+    return `南城客栈<br/>一个忙忙碌碌的店小二，正在招呼客人。<br/>卖东西<br/>1000两购买“村长的信”<br/>店小二：客官！吃点什么？要不要间上好的客房？<br/>=====================<br/>${backGame(s)}`;
   },
 };
 

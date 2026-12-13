@@ -6,11 +6,12 @@ export const REPORT_QQ = "2045755415";
 export const QKL_QQ = "1130395504";
 
 export const GIFT_BANNER = "等级达到10级即可领取绝版法宝";
+export const GIFT_BANNER_20 = "等级达到20级即可领取【天宫仙丹（血）】x30";
 
 export const SLOGAN = "古典神话网游，持神兵利器，降五爪金龙，携爱再走西游路~玩法交流欢迎加入玩家交流qq群：377202648";
 
 export const ITEMS = {
-  rice: { name: "饭团", cat: "药", use: "heal", w: 1 },
+  rice: { name: "饭团", cat: "药", use: "heal", power: 380, w: 1 },
   wine: { name: "清酒", cat: "药", use: "mana", w: 1 },
   sword: { name: "短剑", cat: "装备", slot: "weapon", atkLo: 9, atkHi: 13, w: 3 },
   scarf: { name: "鱼巾", cat: "装备", slot: "head", defLo: 5, defHi: 7, w: 2 },
@@ -28,6 +29,11 @@ export const ITEMS = {
   knife: { name: "剥鱼刀", cat: "装备", slot: "weapon", w: 2 },
   book: { name: "打猎心得", cat: "书籍", use: "book", w: 1 },
   petguide: { name: "宠物指南", cat: "书籍", use: "petguide", w: 1 },
+  boatticket: { name: "船票", cat: "任务", use: "later", w: 1 },
+  letter: { name: "村长的信", cat: "任务", use: "later", w: 1 },
+  peach3k: { name: "【三千年蟠桃】", cat: "其它", use: "later", w: 1 },
+  cloak: { name: "【海贼头子的飘逸斗篷】", cat: "装备", slot: "body", w: 1 },
+  shoes: { name: "牛皮鞋", cat: "装备", slot: "feet", w: 1 },
   sugar: { name: "冰糖", cat: "药", w: 1 },
   duckegg: { name: "〖中分公鸭宠物蛋〗", cat: "其它", w: 1 },
   bean: { name: "〖金豆〗", cat: "其它", w: 1 },
@@ -36,6 +42,7 @@ export const ITEMS = {
 
 export const MOBS = {
   crab: { name: "螃蟹", hp: 278, exp: 16, hit: 1, punch: [78, 82], cry: "夹～夹夹～", intro: "一只螃蟹～" },
+  bigcrab: { name: "【大螃蟹】", hp: 1652, exp: 150, hit: 130, punch: [230, 245], cry: "", intro: "" },
   turtle: { name: "小海龟", hp: 62, exp: 16, hit: 1, cry: "爬呀爬，爬呀爬~", intro: "萌萌的小海龟~" },
   cavecrab: { name: "洞穴蟹", hp: 609, exp: 50, hit: 26, punch: [200, 230], cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～", heal: true },
 };
@@ -227,13 +234,11 @@ room("hut", {
 room("gate", {
   name: "村口",
   desc: "村口你要往哪儿走？",
-  npcs: [
-    { id: "haisheng", name: "渔夫海生" },
-    { id: "dock", name: "码头（去长安）" },
-  ],
+  npcs: [{ id: "haisheng", name: "渔夫海生" }],
   exits: [
     { dir: "上", to: "b2_1", label: "沙滩(2,1)", key: "2" },
     { dir: "下", to: "market", label: "集市", key: "8" },
+    { dir: "右", to: "dock", label: "码头（去长安）", key: "6" },
   ],
 });
 
@@ -293,10 +298,58 @@ room("c2_1", {
   ],
 });
 room("c2_2", {
-  name: "潮水洞穴(2,2)",
+  name: "潮水洞穴(2,2)(危)",
   desc: "潮水洞穴(2,2)，往哪走呢？",
+  npcs: [{ id: "cavecrab", name: "洞穴蟹" }],
+  exits: [
+    { dir: "上", to: "c2_3", label: "潮水洞穴(2,3)", key: "2" },
+    { dir: "下", to: "c2_1", label: "潮水洞穴(2,1)", key: "8" },
+    { dir: "左", to: "c1_2", label: "潮水洞穴(1,2)", key: "4" },
+  ],
+});
+room("c2_3", {
+  name: "潮水洞穴(2,3)(危)",
+  desc: "潮水洞穴(2,3)，往哪走呢？",
+  npcs: [{ id: "cavecrab", name: "洞穴蟹" }],
+  exits: [
+    { dir: "下", to: "c2_2", label: "潮水洞穴(2,2)", key: "8" },
+    { dir: "左", to: "c1_3", label: "潮水洞穴(1,3)", key: "4" },
+    { dir: "右", to: "nest", label: "未知巢穴", key: "6" },
+  ],
+});
+room("nest", {
+  name: "未知巢穴(危)",
+  desc: "未知巢穴，往哪走呢？",
+  npcs: [{ id: "bigcrab", name: "【大螃蟹】" }],
+  exits: [{ dir: "左", to: "c2_3", label: "潮水洞穴(2,3)", key: "4" }],
+});
+room("dock", {
+  name: "码头（去长安）",
+  desc: "码头（去长安）你要往哪儿走？",
+  npcs: [{ id: "boat", name: "船夫（传送）" }],
+  exits: [
+    { dir: "左", to: "gate", label: "村口", key: "4" },
+    { dir: "右", to: "coast", label: "海岸(1,1)", key: "6" },
+  ],
+});
+room("coast", {
+  name: "海岸(1,1)",
+  desc: "海岸(1,1)，往哪走呢？",
   npcs: [],
-  exits: [{ dir: "下", to: "c2_1", label: "潮水洞穴(2,1)", key: "8" }],
+  exits: [{ dir: "左", to: "dock", label: "码头（去长安）", key: "4" }],
+});
+room("c1_3", {
+  name: "潮水洞穴(1,3)(危)",
+  desc: "打架，一定要穿上最好的装备！想要返回渔村，使用物品里面的【回城卷】就行了！\n潮水洞穴(1,3)，往哪走呢？",
+  warn: true,
+  npcs: [
+    { id: "cavecrab", name: "洞穴蟹" },
+    { id: "turtle", name: "小海龟", img: "px" },
+  ],
+  exits: [
+    { dir: "下", to: "c1_2", label: "潮水洞穴(1,2)", key: "8" },
+    { dir: "右", to: "c2_3", label: "潮水洞穴(2,3)", key: "6" },
+  ],
 });
 room("c1_1", {
   name: "潮水洞穴(1,1)(危)",
@@ -382,7 +435,6 @@ room("dufang", {
   exits: [{ dir: "下", to: "lefang", label: "长安乐坊", key: "8" }],
 });
 for (const [id, name, back, backLabel] of [
-  ["zhuque", "朱雀大街", "cross", "十字街头"],
   ["baihu", "白虎大街", "cross", "十字街头"],
   ["qinglong", "青龙大街", "cross", "十字街头"],
   ["xuanwu2", "玄武大街", "xuanwu", "玄武大街"],
@@ -406,6 +458,44 @@ room("wangnan", {
     { dir: "左", to: "jinshi", label: "进士场", key: "4" },
     { dir: "右", to: "shihuang", label: "始皇陵", key: "6" },
   ],
+});
+room("zhuque", {
+  name: "朱雀大街",
+  desc: "朱雀大街，往哪走呢？",
+  npcs: [],
+  exits: [
+    { dir: "上", to: "cross", label: "十字街头", key: "2" },
+    { dir: "下", to: "zhuque2", label: "朱雀大街", key: "8" },
+    { dir: "左", to: "pawn", label: "董记当铺", key: "4" },
+    { dir: "右", to: "inn", label: "南城客栈", key: "6" },
+  ],
+});
+room("zhuque2", {
+  name: "朱雀大街",
+  desc: "朱雀大街，往哪走呢？",
+  npcs: [],
+  exits: [{ dir: "上", to: "zhuque", label: "朱雀大街", key: "2" }],
+});
+room("inn", {
+  name: "南城客栈(危)",
+  desc: "一个忙忙碌碌的店小二，正在招呼客人。",
+  npcs: [{ id: "waiter", name: "店小二" }],
+  exits: [
+    { dir: "左", to: "zhuque", label: "朱雀大街", key: "4" },
+    { dir: "右", to: "innroom", label: "客栈睡房", key: "6" },
+  ],
+});
+room("innroom", {
+  name: "客栈睡房",
+  desc: "客栈睡房，往哪走呢？",
+  npcs: [],
+  exits: [{ dir: "左", to: "inn", label: "南城客栈", key: "4" }],
+});
+room("pawn", {
+  name: "董记当铺",
+  desc: "董记当铺，往哪走呢？",
+  npcs: [],
+  exits: [{ dir: "右", to: "zhuque", label: "朱雀大街", key: "6" }],
 });
 room("jinshi", {
   name: "进士场", desc: "进士场，往哪走呢？", npcs: [],
