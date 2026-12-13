@@ -39,7 +39,7 @@ export function freshPlayer(name, sex) {
     house: "",
     pet: null,
     battle: null,
-    slots: ["普攻", "", "", "", "", "", "查看", "逃跑"],
+    slots: ["普攻", "", "", "", "", "", "", "", ""],
     wheel: { a: "A", b: "A", c: "A", spins: 0 },
     beanSide: "",
     noticed: false,
@@ -157,7 +157,7 @@ export function dispatch(s, action) {
   if (op === "chief_go") return chiefContinue(s);
   if (op === "zhang_go") { p.room = "wangnan"; p.battle = null; s.view = "scene"; return; }
   if (op === "welfare") { s.view = action.page || "welfare"; s.arg = action.arg || ""; return; }
-  if (op === "fight") return startFight(s, flash);
+  if (op === "fight") return startFight(s, action.id || "crab");
   if (op === "join") return joinSect(s);
   if (op === "skill_default") {
     p.skillDefault = action.id && p.skills.includes(action.id) ? action.id : "";
@@ -318,7 +318,8 @@ export function dispatch(s, action) {
   }
   if (op === "slot") {
     const i = Number(action.i);
-    if (i >= 0 && i < 8) p.slots[i] = String(action.skill || "");
+    if (!p.slots || p.slots.length < 9) p.slots = ["普攻", "", "", "", "", "", "", "", ""];
+    if (i >= 0 && i < 9) p.slots[i] = String(action.skill || "");
     s.view = "slots"; return;
   }
   if (op === "talent_tab") { p.talentTab = action.tab; s.view = "talent"; return; }
@@ -434,6 +435,17 @@ function npc(s, id, flash) {
   if (id === "dock") { s.view = "dock"; return; }
   if (id === "boat") return talkBoat(s);
   if (id === "waiter") return talkWaiter(s);
+  if (id === "sleep") {
+    if (p.silver < 100000) { s.view = "sleep_poor"; return; }
+    p.silver -= 100000;
+    p.hp = maxHp(p);
+    flash.push("银两-100000");
+    s.view = "scene";
+    return;
+  }
+  if (id === "niuda") { s.view = "niuda"; return; }
+  if (id === "leader") { s.view = "leader"; return; }
+  if (id === "thug") { s.view = "thug"; return; }
   if (id === "bigcrab") return startFight(s, "bigcrab");
   s.view = "npc";
   s.arg = id;
@@ -660,6 +672,11 @@ function talkBoat(s) {
 
 function talkWaiter(s) {
   const p = s.player;
+  if (p.quests.train === "waiter" && p.quests.innwork !== "have" && p.quests.innwork !== "done") {
+    p.quests.innwork = "have";
+    s.view = "waiter_work";
+    return;
+  }
   if (p.quests.train === "city" && count(p, "letter") > 0) {
     take(p, "letter", 1);
     addExp(p, 143800, s.flash);
@@ -734,12 +751,21 @@ function attack(s, flash, skill) {
   const slash = skill === "slash" && p.skills.includes("slash");
   const [alo, ahi] = atkRange(p);
   const mdef = mob.def ? roll(mob.def[0], mob.def[1]) : 0;
-  const dmg = playerHit(roll(alo, ahi), p.level, mdef);
+  let dmg = playerHit(roll(alo, ahi), p.level, mdef);
+  if (skill === "wujin" || skill === "fengbo") {
+    const cost = skill === "wujin" ? 7 : 10;
+    if (p.mp < cost) { flash.push("内力不足"); s.view = "battle"; return; }
+    p.mp -= cost;
+    b.mpCost = cost;
+    const base = skill === "wujin" ? 300 : 200;
+    const ratio = skill === "wujin" ? 0.3 : 0.25;
+    dmg = Math.max(1, Math.floor(base + ahi * ratio) - mdef);
+  }
   if (slash) {
     const cost = Math.min(2, p.mp);
     p.mp -= cost;
     b.mpCost = cost;
-  } else b.mpCost = 0;
+  } else if (skill !== "wujin" && skill !== "fengbo") b.mpCost = 0;
   b.hp -= dmg;
   b.lastDmg = dmg;
   if (b.hp <= 0) {

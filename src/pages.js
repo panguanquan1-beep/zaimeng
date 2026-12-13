@@ -1,5 +1,5 @@
 import {
-  ZONE, QQ, REPORT_QQ, QKL_QQ, GIFT_BANNER, GIFT_BANNER_20, SLOGAN, ITEMS, ROOMS, TALENTS,
+  ZONE, GIFT_BANNER, GIFT_BANNER_20, SLOGAN, ITEMS, ROOMS, TALENTS,
   SHOP_CATS, SHOP_WEP, GUIDES, LETTER, TERMS, CITIES, CITY_DAY, RANKS, SUGGEST,
   expNeed, maxHp, maxMp, carryMax, storeMax, atkRange, defRange, magRange,
 } from "./content.js";
@@ -8,6 +8,8 @@ import { a, esc, lines, backGame, backScene, clock } from "./render.js";
 
 const NPC_NAME = {
   xiaolan: "小兰", ruyi: "如意特权大使", elder: "南极仙翁（师徒）",
+  zhuqueju: "【朱雀居】", matshop: "【副本材料兑换处】", jingpo: "【强化精魄奖励兑换】",
+  monk: "疥顶小僧", duobao: "多宝道人【洞天福地】", bounty: "西域商人（赏金）", baby: "宝宝专员",
   redzhen: "红水阵", icezhen: "寒冰阵", jinao: "金鳌岛",
   boss: "海贼头子",
 };
@@ -63,7 +65,7 @@ function sceneBar(s) {
 function banner(s) {
   const p = s.player;
   if (!p.settings.scene) return "";
-  const img = `<img src="/gth.svg" alt="感叹号"/>`;
+  const img = `<img src="/g1570_gth.img" alt="感叹号"/>`;
   const text = p.giftsClaimed ? GIFT_BANNER_20 : GIFT_BANNER;
   const line = `<font color="red">${img}${esc(text)}</font><br/>`;
   if (p.level >= 10 && !p.giftsClaimed) return `${line}${a(s, "领取", { op: "claim_banner" })}<br/>`;
@@ -91,7 +93,7 @@ const VIEWS = {
     ];
     if (step < 3) {
       const [alt, text, go] = slides[step];
-      return `${s.player.settings.pic ? `<img src="/mark.svg" alt="${alt}"/><br/>` : ""}${esc(text)}<br/>
+      return `${s.player.settings.pic ? `<img src="/g1570_yucun.img" alt="${alt}"/><br/>` : ""}${esc(text)}<br/>
 ${a(s, go, { op: "story" })}<br/>
 ${esc(SLOGAN)}<br/>
 ${timeBlock(s)}
@@ -106,7 +108,7 @@ ${a(s, "修改密码", { op: "page", page: "pass" })}<br/>
 你正想大声呼救……<br/>
 哇哇！妖怪啊~<br/>
 妖怪，既然落在你的手里，要杀要剐不用多说！<br/>
-<img src="/wh.svg" alt="？"/>${a(s, "村民", { op: "story", step: "replay" })}<br/>
+${a(s, "村民", { op: "story", step: "replay" })}<br/>
 心想：刚才那是梦？可怎么会这么真实呢！<br/>
 先不管这些了，还是先去村长家找村长吧。<br/>
 请选择出口<br/>
@@ -116,7 +118,7 @@ ${timeBlock(s)}`;
   },
   notice(s) {
     const p = s.player;
-    return `欢迎来到再梦西游&nbsp;3gyx.cn&nbsp;！<br/>
+    return `欢迎来到幻想西游&nbsp;3gyx.cn&nbsp;！<br/>
 <font color="#ff00ff">您当前是VIP${p.vip}用户</font><br/>
 ${p.level}级${esc(p.title)}<br/>
 系统优化公告，每日数据重置不再需要重新登录了。只需要保持在线3分钟就会系统自动重置数据，重新登陆不会再重置每日数据。<br/>
@@ -137,15 +139,13 @@ ${a(s, `→→→<font color="red">&gt;&gt;&gt;&gt;&gt;进入游戏&lt;&lt;&lt;&
 点击上方<font color="red">进入游戏</font><br/>
 否则会一直弹出<br/>
 ===========<br/>
-官方qq群：${esc(QQ)}<br/>
-===========<br/>
 ${a(s, "返回村长家", { op: "notice_ok" })}<br/>
 ${a(s, "返回游戏", { op: "notice_ok" })}<br/>`;
   },
   scene(s) {
     const p = s.player;
     if (p.level >= 10 && !p.sawLv10) {
-      return `再次欢迎来到再梦西游(http://3gyx.cn)，你现在已经达到10级了，开启新的装备栏(【法宝】)，快点击状态—装备看看吧！<br/>
+      return `再次欢迎来到幻想西游(http://3gyx.cn)，你现在已经达到10级了，开启新的装备栏(【法宝】)，快点击状态—装备看看吧！<br/>
 ${a(s, "继续", { op: "lv10_ok" })}<br/>`;
     }
     const room = ROOMS[p.room] || ROOMS.chief;
@@ -155,11 +155,11 @@ ${a(s, "继续", { op: "lv10_ok" })}<br/>`;
       p.starterShown = true;
     }
     if (p.settings.scene) {
-      top += `系统公告:<font color="red">游戏内无WAP币商城或私下通过微信、支付宝等充值，欢迎举报。举报QQ：${REPORT_QQ}，举报核实后有奖励。</font><br/>`;
+      top += `系统公告:<font color="red">游戏内无WAP币商城或私下通过微信、支付宝等充值，欢迎举报。</font><br/>`;
     }
     top += banner(s);
     let body = `${esc(room.name)}${a(s, "未接", { op: "page", page: "unaccepted" })}|${a(s, "任务", { op: "page", page: "tasks" })}|${a(s, "刷新", { op: "page", page: "scene" }, { key: "5" })}<br/>`;
-    if (p.settings.pic && room.img) body += `<img src="/mark.svg" alt="${esc(room.name)}"/><br/>`;
+    if (p.settings.pic && room.img) body += `<img src="/g1570_${esc(room.img)}.img" alt="${esc(room.name)}"/><br/>`;
     const npcs = (room.npcs || []).slice();
     if (room.box && p.quests.cargo === "have" && (p.quests.boxes || 0) === room.box - 1) {
       npcs.unshift({ id: "box", name: "？宝箱" });
@@ -168,8 +168,8 @@ ${a(s, "继续", { op: "lv10_ok" })}<br/>`;
       if (n.found) body += "发现新区域<br/>";
       if (n.seen) body += `你看到:${a(s, n.name, { op: "npc", id: n.id })}<br/>`;
       else {
-        const mark = n.mark ? `<img src="/th.svg" alt="！"/>` : "";
-        const img = n.img && p.settings.pic ? `<img src="/px.svg" alt="螃蟹"/>` : "";
+        const mark = n.mark ? `<img src="/g1570_gth.img" alt="！"/>` : "";
+        const img = n.img && p.settings.pic ? `<img src="/g1570_px.img" alt="${esc(n.name)}"/>` : "";
         body += `${mark}${img}${a(s, n.name, { op: "npc", id: n.id })}<br/>`;
       }
     }
@@ -181,26 +181,25 @@ ${a(s, "继续", { op: "lv10_ok" })}<br/>`;
     if (room.warn) body += `<font color="red">${esc(room.desc.split("\n")[0])}</font><br/>${esc(room.desc.split("\n")[1] || "")}<br/>`;
     else if (room.desc) body += `${lines(room.desc)}<br/>`;
     body += sceneBar(s);
-    body += `---------------------<br/>${a(s, `<font color="#ff00ff">游戏首页</font>`, { op: "home" }, { raw: true })}|<a href="https://3gqq.cn">3GQQ家园社区</a><br/>`;
+    body += `---------------------<br/>${a(s, `<font color="#ff00ff">游戏首页</font>`, { op: "home" }, { raw: true })}|<a href="https://3gqq.cn">家园社区</a><br/>`;
     body += timeBlock(s);
     return top + body;
   },
   portal(s) {
     const n = s.counts || { reg: 0, login: 0, online: 0 };
-    return `${flash(s)}欢迎来到再梦西游<br/><br/>
+    return `${flash(s)}欢迎来到幻想西游<br/><br/>
 ${a(s, "进入游戏", { op: "enter" })}<br/>
-进入论坛<br/>
+${a(s, "进入论坛", { op: "page", page: "community" })}<br/>
 -------------<br/>
 欢迎加入西游坎坷路昔日少年时，<br/>
-玩法交流群：${esc(QQ)}<br/>
-切换帐号登录|${a(s, "3GQQ家园社区", { op: "page", page: "community" })}<br/>
+切换帐号登录|${a(s, "家园社区", { op: "page", page: "community" })}<br/>
 ${a(s, "★★★告广大玩家书★★★", { op: "page", page: "letter", arg: 0 })}<br/>
 ==========<br/>
 注册量${n.reg}<br/>
 登陆量${n.login}<br/>
 当前共有${n.online}位玩家在线<br/>
 -------------<br/>
-${a(s, "【再梦西游玩家服务条款】", { op: "page", page: "terms" })}<br/>
+${a(s, "【幻想西游玩家服务条款】", { op: "page", page: "terms" })}<br/>
 ${esc(SLOGAN)}<br/>
 ${timeBlock(s)}
 =================<br/>
@@ -215,7 +214,7 @@ ${a(s, "修改密码", { op: "page", page: "pass" })}<br/>
   },
   terms() { return `${lines(TERMS)}<br/>`; },
   community(s) {
-    return `3GQQ家园社区<br/>官方qq群：${esc(QQ)}<br/>${backScene(s)}`;
+    return `家园社区<br/>${backScene(s)}`;
   },
   pass(s) {
     return `${flash(s)}修改密码<br/>
@@ -277,7 +276,6 @@ ${a(s, "返回聊天频道", { op: "page", page: "chat" })}<br/>${backGame(s)}`;
 ${a(s, "●开启乾坤锁○", { op: "qkl_on" })}<br/>
 ==================<br/>
 PS:为了您的账号安全，请不要使用同游戏登录密码雷同，您的生日日期/手机号码等容易被盗取测试的密码！<br/>
-相关问题请联系QQ:${QKL_QQ}<br/>
 请务必牢记密码，找回密码是收费的！（因为太多人不记密码，老是找回）<br/>
 ===================<br/>
 ${backScene(s)}`;
@@ -431,6 +429,7 @@ ${backGame(s)}`;
     if (d.atkLo || d.atkHi) stat += `攻击:${d.atkLo || 0}-${d.atkHi || 0}(+0)<br/>`;
     if (d.defLo || d.defHi) stat += `防御:${d.defLo || 0}-${d.defHi || 0}(+0)<br/>`;
     if (d.magLo || d.magHi) stat += `魔攻:${d.magLo || 0}-${d.magHi || 0}(+0)<br/>`;
+    if (d.effect) stat += `${esc(d.effect)}<br/>`;
     if (d.need) stat += `需要等级${d.need}级<br/>`;
     if (d.kind) stat += `重量:${d.w}<br/>`;
     return `[我的物品]<br/>${esc(d.name)}<br/>${act}<br/>${stat}${a(s, "返回列表", { op: "page", page: "bag" })}<br/>${a(s, "我的装备", { op: "page", page: "equip" })}<br/>${backGame(s)}`;
@@ -532,7 +531,7 @@ ${backGame(s)}`;
     return `${body}<br/>${a(s, "返回", { op: "page", page: "chat" })}<br/>`;
   },
   syslog(s) {
-    return `系统公告:游戏内无WAP币商城或私下通过微信、支付宝等充值，欢迎举报。举报QQ：${REPORT_QQ}，举报核实后有奖励。<br/>${a(s, "返回", { op: "page", page: "chat" })}<br/>`;
+    return `系统公告:游戏内无WAP币商城或私下通过微信、支付宝等充值，欢迎举报。<br/>${a(s, "返回", { op: "page", page: "chat" })}<br/>`;
   },
   mail(s) {
     const mine = (s.world.mail || []).filter((m) => m.to === s.player.name || m.from === s.player.name).slice(-10);
@@ -958,7 +957,7 @@ ${a(s, "如意特权一览", { op: "welfare", page: "welfare" })}<br/>
       return `西游福利中心<br/>${tabs}<br/>当前如意特权如下:<br/>★★★杀怪4倍经验<br/>★★★额外提升上限负重10000点<br/>★★★如意传送门副本快捷传送无限制<br/>★★★每日免费领取vip练级区祝福(飞速升级)<br/>★★★每日有礼每日上线即可领取【vip仙丹(血)】x3（使用永久提升hp上限）<br/>★★★每日有礼每日上线即可领取【vip仙丹(防)】x3(使用永久提升防御)<br/>★★★每天可以获得10000点仓库上限永久提升<br/>★★★使用〖如意毫毛〗兑换〖山河入场券〗x3<br/>★★★可以购买vip专属冲级大礼包（〖金豆〗x10）<br/>【精致vip仙丹(防)】批量兑换（【vip仙丹(防)】x3）<br/>★更多VIP特权正在陆续推出中★<br/>使用〖vip月卡〗或者【神秘人参果】即可获得如意特权<br/>${foot}`;
     }
     if (tab === "ad") {
-      return `西游福利中心<br/>${tabs}<br/>凡是在幻想西游贴吧+其他文字游戏（例如仙侣情愿，纵横四海，冒泡社区，QQ家园等）贴吧，论坛等宣传幻想西游各一次(必须包涵游戏地址http://3gyx.cn 官方群377202648 备用群180967229 和你的分区ID)！即可获得价值58元的西游宣传礼包！<br/>〖西游宣传大礼包〗！使用获得〖金豆〗x40,【宣传赠礼】x3，〖一亿银两包〗x8，【一万法宝经验卷轴】x8，【九千年蟠桃】x8，【一万夫妻声望卷轴】x18，〖灵石〗x88，【万能果】x188！<br/>礼包领取方式:加入官方QQ群 将宣传链接发给群主,群主看到就会发放<br/>${foot}`;
+      return `西游福利中心<br/>${tabs}<br/>凡是在幻想西游贴吧和其他文字游戏贴吧、论坛宣传幻想西游(必须包含游戏地址http://3gyx.cn 和你的分区ID)！即可获得价值58元的西游宣传礼包！<br/>〖西游宣传大礼包〗！使用获得〖金豆〗x40,【宣传赠礼】x3，〖一亿银两包〗x8，【一万法宝经验卷轴】x8，【九千年蟠桃】x8，【一万夫妻声望卷轴】x18，〖灵石〗x88，【万能果】x188！<br/>${foot}`;
     }
     const p = s.player;
     return `西游福利中心<br/>${tabs}<br/>${esc(p.name)}这里可以进行各种活跃度兑换！<br/>你今天的活跃度为【0】<br/>
@@ -991,7 +990,7 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     const b = s.player.battle;
     if (!b) return VIEWS.scene(s);
     const room = ROOMS[s.player.room] || { name: "" };
-    const pic = b.id === "crab" && s.player.settings.pic ? `<img src="/px.svg" alt="${esc(b.name)}"/><br/>` : "";
+    const pic = b.id === "crab" && s.player.settings.pic ? `<img src="/g1570_px.img" alt="${esc(b.name)}"/><br/>` : "";
     const cry = b.cry ? `${esc(b.name)}：${esc(b.cry)}<br/>` : "";
     return `${esc(room.name)}<br/>${esc(b.intro || "")}<br/>${a(s, `攻击${b.name}`, { op: "attack" })}<br/>${pic}${cry}=====================<br/>${backGame(s)}`;
   },
@@ -1000,13 +999,18 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     const b = p.battle;
     if (!b) return VIEWS.scene(s);
     // Match the captured fight page: last cell 逃跑 is plain text.
-    const slotAct = (name) => {
-      if (!name) return { op: "slot_empty" };
+    const slots = (p.slots && p.slots.length >= 9) ? p.slots : ["普攻", "", "", "", "", "", "", "", ""];
+    const slotAct = (i) => {
+      const name = slots[i];
+      if (!name) return { op: "page", page: "slotpick", arg: String(i) };
       if (name === "挥砍") return { op: "attack", skill: "slash" };
+      if (name === "无尽") return { op: "attack", skill: "wujin" };
+      if (name === "风波") return { op: "attack", skill: "fengbo" };
       if (name === "查看") return { op: "inspect" };
       return { op: "attack" };
     };
-    const row1 = `${a(s, p.slots[0] || "普攻", slotAct(p.slots[0] || "普攻"), { key: "1" })}&nbsp;|&nbsp;${a(s, p.slots[1] || "快捷", p.slots[1] ? slotAct(p.slots[1]) : { op: "slot_empty" }, { key: "2" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "3" })}<br/>`;
+    const cell = (i, key) => `${a(s, slots[i] || "快捷", slotAct(i), key ? { key } : {})}`;
+    const row1 = `${cell(0, "1")}&nbsp;|&nbsp;${cell(1, "2")}&nbsp;|&nbsp;${cell(2, "3")}<br/>`;
     const log = (b.log || []).map(esc).join("<br/>");
     const hpLeft = Math.max(0, b.hp);
     const hpShow = b.lastDmg ? `${hpLeft}-${b.lastDmg}` : String(hpLeft);
@@ -1019,9 +1023,9 @@ ${b.enemyLine ? esc(b.enemyLine) + "<br/>" : ""}
 自己:<br/>
 生命(${p.hp}/${maxHp(p)})${hitShow}<br/>
 内力(${p.mp}/${maxMp(p)}) -${b.mpCost || 0}<br/>
-${a(s, "快捷", { op: "slot_empty" }, { key: "4" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "5" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "6" })}<br/>
-${a(s, "快捷", { op: "slot_empty" }, { key: "7" })}&nbsp;|&nbsp;${a(s, "查看", { op: "inspect" })}&nbsp;|&nbsp;逃跑<br/>
-${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "8" })}|${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "9" })}<br/>
+${cell(3, "4")}&nbsp;|&nbsp;${cell(4, "5")}&nbsp;|&nbsp;${cell(5, "6")}<br/>
+${cell(6, "7")}&nbsp;|&nbsp;${a(s, "查看", { op: "inspect" })}&nbsp;|&nbsp;逃跑<br/>
+${cell(7, "8").replace("快捷", "快捷(宠物)")}|${cell(8, "9").replace("快捷", "快捷(宠物)")}<br/>
 ${a(s, "状态", { op: "page", page: "status" })}&nbsp;|&nbsp;${a(s, "物品", { op: "page", page: "bag" })}&nbsp;|&nbsp;${a(s, "宠物", { op: "page", page: "pet" })}<br/>
 ${a(s, "聊天", { op: "page", page: "chat" })}&nbsp;|&nbsp;${a(s, "快捷键设置", { op: "page", page: "slots" })}<br/>
 ==========<br/>
@@ -1037,17 +1041,33 @@ ${a(s, "我的状态", { op: "page", page: "status" })}`;
     return `${esc(b.name)}<br/>等级:${b.level}级<br/>体力:${b.hp}/${b.max}<br/>攻击:${span(b.atk)}<br/>防御:${span(b.def)}<br/>魔攻:${span(b.mag)}<br/>独立攻击:0<br/>独立防御:0<br/>自愈量：${b.regen || 0}<br/>攻击元素:冰+???&nbsp;&nbsp;火+???&nbsp;&nbsp;&nbsp;雷+???<br/>防御元素:冰+???&nbsp;&nbsp;火+???&nbsp;&nbsp;&nbsp;雷+???<br/>${a(s, "返回战斗", { op: "page", page: "battle" })}<br/>==========<br/>${a(s, "我的状态", { op: "page", page: "status" })}`;
   },
   slots(s) {
-    const choices = ["普攻", "查看", "逃跑", "空"];
-    if ((s.player.skills || []).includes("slash")) choices.splice(1, 0, "挥砍");
+    const slots = (s.player.slots && s.player.slots.length >= 9) ? s.player.slots : ["普攻", "", "", "", "", "", "", "", ""];
     let body = "[战斗场景快捷键设置]<br/>";
-    s.player.slots.forEach((name, i) => {
-      body += `快捷键${i + 1}:${esc(name || "选择")} `;
-      for (const c of choices) {
-        body += a(s, c, { op: "slot", i, skill: c === "空" ? "" : c }) + " ";
-      }
-      body += "<br/>";
+    slots.forEach((name, i) => {
+      const label = i >= 7 ? `快捷键${i + 1}(宠物)` : `快捷键${i + 1}`;
+      const shown = name || "选择";
+      body += `${label}:${a(s, shown, { op: "page", page: "slotpick", arg: String(i) })}<br/>`;
     });
-    return body + a(s, "返回", { op: "page", page: s.player.battle ? "battle" : "scene" }) + "<br/>";
+    return body + a(s, "返回游戏", { op: "page", page: s.player.battle ? "battle" : "scene" }) + "<br/>";
+  },
+  slotpick(s) {
+    const i = Number(String(s.arg || "0").split(":")[0]);
+    const cat = String(s.arg || "").includes(":") ? String(s.arg).split(":")[1] : "技能";
+    const tabs = ["技能", "药品", "装备", "其它"].map((name) => name === cat ? name : a(s, name, { op: "page", page: "slotpick", arg: `${i}:${name}` })).join(" ");
+    let body = `${tabs}<br/>请选择指定的技能作为快捷键以便在战斗中直接使用<br/>`;
+    const add = (label, skill) => { body += `${a(s, label, { op: "slot", i, skill })}<br/>`; };
+    if (cat === "技能") {
+      add("查看", "查看");
+      add("普攻", "普攻");
+      const known = { slash: "挥砍", catch: "捕捉", wujin: "无尽", fengbo: "风波" };
+      for (const id of s.player.skills || []) if (known[id]) add(`${known[id]}(1)`, known[id]);
+    } else {
+      const catName = cat === "药品" ? "药" : cat === "装备" ? "装备" : "其它";
+      const rows = s.player.bag.filter((row) => ITEMS[row.id].cat === catName);
+      if (!rows.length) body += "没有可以放入快捷键的物品<br/>";
+      for (const row of rows) add(ITEMS[row.id].name, ITEMS[row.id].name);
+    }
+    return body + a(s, "返回快捷键设置", { op: "page", page: "slots" }) + "<br/>" + backGame(s);
   },
   gift_claim(s) {
     return `${flash(s)}${backScene(s)}`;
@@ -1106,6 +1126,22 @@ ${a(s, "继续", { op: "page", page: "scene" })}<br/>`;
   },
   boss_wait(s) {
     return `海贼头子3分钟后将会刷新。<br/>${backGame(s)}`;
+  },
+  waiter_work(s) {
+    return `(南城客栈)<br/>【在南城客栈招呼黑衣客人】店小二：虽然是村长介绍你来的，不过也要自食其力，你就帮我招呼下客人～挣点零花钱吧！手脚麻利点！～别偷懒～${esc(s.player.name)}：哦～<br/>
+${a(s, "返回店小二", { op: "npc", id: "waiter" })}<br/>${backGame(s)}`;
+  },
+  sleep_poor(s) {
+    return `你这么点钱都没有还想睡客栈？<br/>${backGame(s)}`;
+  },
+  niuda(s) {
+    return `客栈睡房<br/>一位一脸胡子的大汉，正躺在床上闭目养神。<br/>${a(s, "攻击牛大呼", { op: "page", page: "niuda" })}<br/>牛大呼：我睡觉呼噜大，一般人都受不了的！<br/>=====================<br/>${backGame(s)}`;
+  },
+  leader(s) {
+    return `客栈睡房<br/>${a(s, "攻击黑衣头领", { op: "page", page: "leader" })}<br/>=====================<br/>${backGame(s)}`;
+  },
+  thug(s) {
+    return `客栈睡房<br/>=====================<br/>${backGame(s)}`;
   },
   waiter_shop(s) {
     return `南城客栈<br/>一个忙忙碌碌的店小二，正在招呼客人。<br/>卖东西<br/>1000两购买“村长的信”<br/>店小二：客官！吃点什么？要不要间上好的客房？<br/>=====================<br/>${backGame(s)}`;

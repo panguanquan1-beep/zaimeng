@@ -144,7 +144,7 @@ function apply(s, action) {
 }
 
 const pub = path.join(process.cwd(), "public");
-const types = { ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png" };
+const types = { ".css": "text/css; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".img": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg" };
 
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, "http://127.0.0.1");
@@ -154,7 +154,15 @@ const server = http.createServer(async (req, res) => {
     const file = path.normalize(path.join(pub, rel));
     if (file !== pub && !file.startsWith(pub + path.sep)) { res.writeHead(403); res.end("forbidden"); return; }
     if (fs.existsSync(file) && fs.statSync(file).isFile()) {
-      res.writeHead(200, { "Content-Type": types[path.extname(file)] || "application/octet-stream" });
+      let type = types[path.extname(file)] || "application/octet-stream";
+      if (path.extname(file) === ".img") {
+        const head = Buffer.alloc(3);
+        const fd = fs.openSync(file, "r");
+        fs.readSync(fd, head, 0, 3, 0);
+        fs.closeSync(fd);
+        type = head[0] === 0xff && head[1] === 0xd8 ? "image/jpeg" : "image/png";
+      }
+      res.writeHead(200, { "Content-Type": type });
       fs.createReadStream(file).pipe(res);
       return;
     }

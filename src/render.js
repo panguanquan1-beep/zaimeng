@@ -16,7 +16,7 @@ export function a(s, label, action, opt = {}) {
   const ak = opt.key ? ` accesskey="${esc(opt.key)}"` : "";
   const style = opt.color ? ` style="color:${opt.color}"` : "";
   const body = opt.raw ? label : esc(label);
-  return `<a href="/go?n=${n}"${ak}${style}>${body}</a><span class="num">${n}</span>`;
+  return `<a href="/go?n=${n}"${ak}${style}>${body}</a>`;
 }
 
 export function clock() {
@@ -32,7 +32,6 @@ export function clock() {
 }
 
 export function page(s, inner) {
-  const foot = `<form class="jump" action="/jump" method="post">参考号<input name="n" maxlength="4" style="-wap-input-format:*N"/> <input type="submit" value="前往"/></form>`;
   return `<!DOCTYPE html PUBLIC "-//WAPFORUM//DTD XHTML Mobile 1.0//EN" "http://www.wapforum.org/DTD/xhtml-mobile10.dtd">
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head>
@@ -41,11 +40,11 @@ export function page(s, inner) {
 <link href="/game.css" type="text/css" rel="stylesheet"/>
 <link href="/wap.css" type="text/css" rel="stylesheet"/>
 </head>
-<body><div class="sheet"><p>
+<body>
+<p>
 ${inner}
 </p>
-${foot}
-</div></body></html>`;
+</body></html>`;
 }
 
 export function lines(text) {
