@@ -1,5 +1,5 @@
 import {
-  ITEMS, MOBS, expNeed, maxHp, maxMp, atkRange,
+  ITEMS, MOBS, ROOMS, expNeed, maxHp, maxMp, atkRange,
 } from "./content.js";
 
 let uid = 1;
@@ -18,7 +18,12 @@ export function freshPlayer(name, sex) {
     room: "chief",
     bag: [], store: [],
     equip: { weapon: null, head: null, body: null },
-    quests: { worry: "have", crab: "", crabs: 0, turtle: "", donkey: "", claw: "", train: "", caves: 0, big: 0 },
+    quests: {
+      worry: "have", crab: "", crabs: 0, turtle: "", donkey: "", claw: "", train: "", caves: 0, big: 0,
+      cargo: "", boxes: 0, coast: "", pirates: 0,
+    },
+    sect: "",
+    elderGift: false,
     furnaceUsed: false,
     skills: [],
     giftsClaimed: false,
@@ -139,7 +144,7 @@ export function dispatch(s, action) {
     if (!take(p, "scroll", 1)) { flash.push("没有回城卷。"); s.view = "scene"; return; }
     flash.push("失去回城卷x1");
     p.battle = null;
-    if (p.room.startsWith("b") || p.room.startsWith("c") || p.room === "gate") p.room = "square";
+    if (p.room.startsWith("b") || p.room.startsWith("c") || p.room.startsWith("coast") || p.room === "tent" || p.room === "nest" || p.room === "gate") p.room = "square";
     s.view = "scene"; return;
   }
   if (op === "quick") {
@@ -153,7 +158,12 @@ export function dispatch(s, action) {
   if (op === "zhang_go") { p.room = "wangnan"; p.battle = null; s.view = "scene"; return; }
   if (op === "welfare") { s.view = action.page || "welfare"; s.arg = action.arg || ""; return; }
   if (op === "fight") return startFight(s, flash);
-  if (op === "attack") return attack(s, flash);
+  if (op === "join") return joinSect(s);
+  if (op === "skill_default") {
+    p.skillDefault = action.id && p.skills.includes(action.id) ? action.id : "";
+    s.view = "skill"; s.arg = p.skillDefault || p.skills[0] || ""; return;
+  }
+  if (op === "attack") return attack(s, flash, action.skill);
   if (op === "inspect") { s.view = "inspect"; return; }
   if (op === "slot_empty") { flash.push("这个快捷是空的。"); s.view = "battle"; return; }
   if (op === "use") return useItem(s, action.uid, flash);
@@ -399,9 +409,13 @@ function npc(s, id, flash) {
   }
   if (id === "wheel") { s.view = "fun"; return; }
   if (id === "turtle") return startFight(s, "turtle");
-  if (id === "dabao") { s.view = "dabao"; return; }
-  if (id === "niang") { s.view = "niang"; return; }
+  if (id === "pirate") return startFight(s, "pirate");
+  if (id === "box") return openBox(s);
+  if (id === "boss") { s.view = "boss_wait"; return; }
+  if (id === "dabao") return talkDabao(s);
+  if (id === "niang") return talkNiang(s);
   if (id === "haisheng") {
+    if (p.quests.claw === "done") { s.view = "haisheng_idle"; return; }
     if (p.quests.claw === "have" && count(p, "claw") >= 4) {
       take(p, "claw", 4);
       p.quests.claw = "done";
@@ -416,7 +430,7 @@ function npc(s, id, flash) {
     s.view = "haisheng";
     return;
   }
-  if (id === "elder") { s.view = "elder"; return; }
+  if (id === "elder") return talkElder(s);
   if (id === "dock") { s.view = "dock"; return; }
   if (id === "boat") return talkBoat(s);
   if (id === "waiter") return talkWaiter(s);
@@ -512,11 +526,109 @@ function talkFisher(s) {
     s.view = "fisher_teach";
     return;
   }
-  if (p.skills.includes("slash")) {
+  if (p.skills.includes("slash") && (p.quests.train === "book" || p.quests.train === "chief2")) {
     s.view = "fisher_back";
     return;
   }
+  if (p.skills.includes("slash")) {
+    s.view = "fisher_idle";
+    return;
+  }
   s.view = "fisher_teach";
+}
+
+function talkDabao(s) {
+  const p = s.player;
+  if (p.sect !== "longgong" || p.quests.coast === "done") { s.view = "dabao"; return; }
+  if (p.quests.coast === "have" && p.quests.pirates >= 10) {
+    p.quests.coast = "done";
+    addExp(p, 13650, s.flash);
+    p.silver += 1500;
+    s.flash.push("银两+1500");
+    give(p, "knife", 1);
+    s.flash.push("得到剥鱼刀x1");
+    s.view = "dabao_done";
+    return;
+  }
+  if (!p.quests.coast) p.quests.coast = "have";
+  s.view = "dabao_quest";
+}
+
+function talkNiang(s) {
+  const p = s.player;
+  if (p.sect === "longgong" && p.quests.cargo === "have" && p.quests.boxes >= 4 && count(p, "chest") >= 4) {
+    take(p, "chest", 4);
+    p.quests.cargo = "done";
+    addExp(p, 163000, s.flash);
+    p.silver += 30000;
+    s.flash.push("银两+30000");
+    s.flash.push("失去宝箱x4");
+    give(p, "fishcloak", 1);
+    s.flash.push("得到渔夫斗篷x1");
+    s.view = "niang_done";
+    return;
+  }
+  if (p.sect === "longgong" && p.quests.cargo !== "done") {
+    if (!p.quests.cargo) p.quests.cargo = "have";
+    s.view = "niang_quest";
+    return;
+  }
+  s.view = "niang";
+}
+
+function talkElder(s) {
+  const p = s.player;
+  if (p.level >= 12 && !p.elderGift) {
+    p.elderGift = true;
+    addExp(p, 600, s.flash);
+    p.silver += 1000;
+    s.flash.push("银两+1000");
+    give(p, "bracelet", 1);
+    s.flash.push("得到新人手镯x1");
+    s.view = "elder_gift";
+    return;
+  }
+  s.view = "elder";
+}
+
+function joinSect(s) {
+  const p = s.player;
+  if (p.sect === "longgong") { s.view = "sect_joined"; return; }
+  p.sect = "longgong";
+  p.title = "龙宫虾兵";
+  addExp(p, 13250, s.flash);
+  p.silver += 3255;
+  s.flash.push("银两+3255");
+  give(p, "fork", 1);
+  give(p, "dragonfork", 1);
+  give(p, "icebody", 1);
+  give(p, "icehead", 1);
+  give(p, "icefeet", 1);
+  give(p, "iceguard", 1);
+  give(p, "icewrist", 1);
+  s.flash.push("得到铁叉x1");
+  s.flash.push("得到五龙叉（40）x1");
+  s.flash.push("得到〖玄冰战甲〗x1");
+  s.flash.push("得到〖玄冰头盔〗x1");
+  s.flash.push("得到〖玄冰战靴〗x1");
+  s.flash.push("得到〖玄冰守护〗x1");
+  s.flash.push("得到〖玄冰手镯〗x1");
+  if (!p.skills.includes("wujin")) p.skills.push("wujin");
+  if (!p.skills.includes("fengbo")) p.skills.push("fengbo");
+  s.flash.push("学会了无尽");
+  s.flash.push("学会了风波");
+  s.view = "sect_joined";
+}
+
+function openBox(s) {
+  const p = s.player;
+  const room = ROOMS[p.room];
+  if (p.quests.cargo === "have" && room && room.box === (p.quests.boxes || 0) + 1) {
+    startFight(s, "boxguard");
+    if (p.battle) p.battle.log = ["海贼:敢跟大爷我抢东西，找死"];
+    return;
+  }
+  s.view = "scene";
 }
 
 function talkBoat(s) {
@@ -605,16 +717,26 @@ function startFight(s, mobId) {
   const p = s.player;
   const mob = MOBS[mobId] || MOBS.crab;
   if (p.hp <= 0) { s.flash.push("你已经站不稳了。"); s.view = "scene"; return; }
-  p.battle = { id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [], heal: !!mob.heal };
+  p.battle = {
+    id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [],
+    heal: !!mob.heal, catchable: mob.catchable !== false, mpCost: 0,
+  };
   s.view = mob.intro ? "fight_intro" : "battle";
 }
 
-function attack(s, flash) {
+function attack(s, flash, skill) {
   const p = s.player;
   const b = p.battle;
   if (!b) { s.view = "scene"; return; }
   const mob = MOBS[b.id] || MOBS.crab;
-  const dmg = mob.punch ? roll(mob.punch[0], mob.punch[1]) : roll(78, 82);
+  const slash = skill === "slash" && p.skills.includes("slash");
+  let dmg = mob.punch ? roll(mob.punch[0], mob.punch[1]) : roll(78, 82);
+  if (slash) {
+    dmg += roll(20, 25);
+    const cost = Math.min(2, p.mp);
+    p.mp -= cost;
+    b.mpCost = cost;
+  } else b.mpCost = 0;
   b.hp -= dmg;
   b.lastDmg = dmg;
   if (b.hp <= 0) {
@@ -622,7 +744,7 @@ function attack(s, flash) {
     if (mob.exp) {
       addExp(p, mob.exp, lines);
     }
-    lines.push(`${p.name}一拳揍向了${b.name}`);
+    if (!slash) lines.push(`${p.name}一拳揍向了${b.name}`);
     lines.push("你赢了这场战斗");
     p.soul = (p.soul || 0) + 1;
     if (b.id === "crab") {
@@ -644,19 +766,27 @@ function attack(s, flash) {
       p.quests.big = 1;
       lines.push("任务:【大螃蟹】(1/1)");
     }
+    if (b.id === "boxguard" && p.quests.cargo === "have") {
+      p.quests.boxes = (p.quests.boxes || 0) + 1;
+      give(p, "chest", 1);
+      lines.push("得到宝箱x1");
+      lines.push(`任务:宝箱(${p.quests.boxes}/4)`);
+    }
+    if (b.id === "pirate" && p.quests.coast === "have") {
+      p.quests.pirates = (p.quests.pirates || 0) + 1;
+      lines.push(`任务:海贼(${p.quests.pirates}/10)`);
+    }
     p.battle = null;
     s.win = lines;
     s.view = "battle_win";
     return;
   }
-  const hit = mob.hit || 1;
+  const hit = mob.hitHi ? roll(mob.hit, mob.hitHi) : (mob.hit || 1);
   p.hp = Math.max(0, p.hp - hit);
   b.lastHit = hit;
-  b.log = [
-    "生命-0",
-    "内力-0",
-    `${p.name}一拳揍向了${b.name}`,
-  ];
+  b.log = slash
+    ? ["生命-0"]
+    : ["生命-0", "内力-0", `${p.name}一拳揍向了${b.name}`];
   b.enemyLine = `${b.name}向${p.name}使用了普攻[npc]！`;
   if (p.hp <= 0) {
     p.hp = maxHp(p);
@@ -702,6 +832,8 @@ function useItem(s, uid, flash) {
   } else if (def.use === "book") {
     take(p, "book", 1);
     if (!p.skills.includes("slash")) p.skills.push("slash");
+    if (!p.skillDefault) p.skillDefault = "slash";
+    if (!p.slots[1]) p.slots[1] = "挥砍";
     if (p.quests.train === "book") p.quests.train = "chief2";
     flash.push("失去打猎心得x1");
     flash.push("学会了挥砍");

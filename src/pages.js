@@ -8,8 +8,23 @@ import { a, esc, lines, backGame, backScene, clock } from "./render.js";
 
 const NPC_NAME = {
   xiaolan: "小兰", ruyi: "如意特权大使", elder: "南极仙翁（师徒）",
-  saw: "渔村罚站千年", face: "千人千面", fisher: "老渔",
   redzhen: "红水阵", icezhen: "寒冰阵", jinao: "金鳌岛",
+  boss: "海贼头子",
+};
+
+const SKILL_PAGE = {
+  slash: { name: "挥砍", body: "东海渔村强壮的渔夫多年的打猎心得<br/>造成20~25点额外伤害", rate: 2, weapon: "任意" },
+  catch: { name: "捕捉", body: "", rate: 1, weapon: "任意" },
+  wujin: {
+    name: "无尽",
+    body: "无尽风波<br/>风波叉法第一卷！<br/>特效：在PK战斗中造成超过物理攻击上限的0.5倍的额外伤害<br/>攻击1个目标，基础300点伤害，附加造成自身物理攻击上限0.3倍的额外伤害，消耗7点魔力",
+    rate: 5, weapon: "叉",
+  },
+  fengbo: {
+    name: "风波",
+    body: "风波叉法<br/>攻击多个目标，基础伤害200点，附加造成自身物理攻击上限0.25倍的额外伤害，消耗10点魔力",
+    rate: 4, weapon: "叉",
+  },
 };
 
 export function renderView(s) {
@@ -145,7 +160,11 @@ ${a(s, "继续", { op: "lv10_ok" })}<br/>`;
     top += banner(s);
     let body = `${esc(room.name)}${a(s, "未接", { op: "page", page: "unaccepted" })}|${a(s, "任务", { op: "page", page: "tasks" })}|${a(s, "刷新", { op: "page", page: "scene" }, { key: "5" })}<br/>`;
     if (p.settings.pic && room.img) body += `<img src="/mark.svg" alt="${esc(room.name)}"/><br/>`;
-    for (const n of room.npcs) {
+    const npcs = (room.npcs || []).slice();
+    if (room.box && p.quests.cargo === "have" && (p.quests.boxes || 0) === room.box - 1) {
+      npcs.unshift({ id: "box", name: "？宝箱" });
+    }
+    for (const n of npcs) {
       if (n.found) body += "发现新区域<br/>";
       if (n.seen) body += `你看到:${a(s, n.name, { op: "npc", id: n.id })}<br/>`;
       else {
@@ -331,14 +350,22 @@ ${backGame(s)}`;
     if (!skills.length) {
       return `[我的技能]<br/>你还没有学会任何技能<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
     }
-    const block = (id, title, extra) => skills.includes(id)
-      ? `${title}${s.player.skillDefault === id ? "(默认)" : ""}<br/>${extra}<br/>技能等级:1<br/>`
-      : "";
-    let body = "[我的技能]<br/>";
-    body += block("slash", "挥砍", "东海渔村强壮的渔夫多年的打猎心得<br/>造成20~25点额外伤害<br/>伤害系数:2<br/>兵器类型:任意<br/>技能熟练度:0");
-    body += block("catch", "捕捉", "伤害系数:1<br/>兵器类型:任意<br/>技能熟练度:0");
-    body += `----------<br/>${skills.map((id, i) => `${i + 1}.${id === "slash" ? "挥砍" : "捕捉"}(1)`).join("<br/>")}<br/>----------<br/>`;
-    body += `${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    const cur = skills.includes(s.arg) ? s.arg : (s.player.skillDefault && skills.includes(s.player.skillDefault) ? s.player.skillDefault : skills[0]);
+    const info = SKILL_PAGE[cur] || { name: cur, body: "", rate: 1, weapon: "任意" };
+    const def = s.player.skillDefault === cur ? "(默认)" : "";
+    const mark = s.player.skillDefault === cur
+      ? `${a(s, "撤消默认", { op: "skill_default", id: "" })} 废除`
+      : `${a(s, "设为默认", { op: "skill_default", id: cur })} 废除`;
+    let body = `[我的技能]<br/>${info.name}${def}<br/>`;
+    if (info.body) body += `${info.body}<br/>`;
+    body += `技能等级:1<br/>伤害系数:${info.rate}<br/>兵器类型:${info.weapon}<br/>技能熟练度:0<br/>`;
+    body += `=====================<br/>${mark}<br/>自创新技能<br/>----------<br/>`;
+    skills.forEach((id, i) => {
+      const name = (SKILL_PAGE[id] || { name: id }).name;
+      const tag = s.player.skillDefault === id ? "(默认)" : "";
+      body += `${a(s, `${i + 1}.${name}(1)${tag}`, { op: "page", page: "skill", arg: id })}<br/>`;
+    });
+    body += `----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
     return body;
   },
   equip(s) {
@@ -349,7 +376,7 @@ ${backGame(s)}`;
       if (!row) return `${label}:${a(s, "使用", { op: "page", page: "bag" })}<br/>`;
       return `${label}:${esc(ITEMS[row.id].name)}&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;${a(s, "卸下", { op: "unequip", slot: key })}<br/>`;
     };
-    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}脚穿:${a(s, "使用", { op: "page", page: "bag" })}<br/>佩戴:${a(s, "使用", { op: "page", page: "bag" })}<br/>手饰:${a(s, "使用", { op: "page", page: "bag" })}<br/>${p.level >= 10 ? `法宝:${a(s, "使用", { op: "page", page: "bag" })}<br/>` : ""}徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
+    return `[我的装备]<br/>${flash(s)}${slot("weapon", "兵器")}${slot("body", "身穿")}${slot("head", "头戴")}${slot("feet", "脚穿")}${slot("wear", "佩戴")}${slot("wrist", "手饰")}${p.level >= 10 ? `法宝:${a(s, "使用", { op: "page", page: "bag" })}<br/>` : ""}徽章:${a(s, "使用", { op: "page", page: "bag" })}<br/>国家荣耀石:${a(s, "使用", { op: "page", page: "bag" })}<br/>阵营灵气石:${a(s, "使用", { op: "page", page: "bag" })}<br/>混元灵魂石:${a(s, "使用", { op: "page", page: "bag" })}<br/>----------<br/>精炼等级：[白][白][白][白]<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${a(s, "我的物品", { op: "page", page: "bag" })}<br/>${backGame(s)}`;
   },
   achieve(s) {
     return `--成就首页--<br/>在这里可以查看到各种可达成成就<br/>============<br/>
@@ -419,8 +446,10 @@ ${backGame(s)}`;
     if (q.train === "cave") list.push("洞穴蟹");
     if (q.train === "big") list.push("大螃蟹");
     if (q.train === "leave" || q.train === "city") list.push("离开前夕");
+    if (q.cargo === "have") list.push("宝箱");
+    if (q.coast === "have") list.push("海岸危机(支)");
     let body = "[我的任务]<br/>";
-    if (!list.length) body += "你没有正在进行的任务<br/>";
+    if (!list.length) body += "你还没有接受任何任务<br/>";
     list.forEach((name, i) => {
       body += `${a(s, `${i + 1}.${name}(新)`, { op: "page", page: "task", arg: name })}<br/>`;
     });
@@ -439,6 +468,18 @@ ${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>${backGame(s)}`
 张国老：小兄弟，我的小毛驴跑丢了，能帮我找回来吗？（跑丢的小毛驴在望南街）<br/>
 ${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>${backGame(s)}`;
     }
+    if (name.includes("海岸")) {
+      return `[我的任务]<br/>海岸危机(支)<br/>
+大宝：码头那里的海岸边经常会出现一些海贼，去给他们点颜色看看<br/>
+海贼x10,已完成x${p.quests.pirates || 0};<br/>
+${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>----------<br/>${backGame(s)}`;
+    }
+    if (name.includes("宝箱")) {
+      return `[我的任务]<br/>宝箱<br/>
+张二娘：我存放在码头仓库的四箱货物被海岸上的海贼给偷去了，希望你能帮忙找回来(请按照顺序进行1.1，1.3，2.2，3.1)<br/>
+宝箱x4,已完成x${p.quests.boxes || 0};<br/>
+${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>----------<br/>${backGame(s)}`;
+    }
     if (name.startsWith("螃蟹") || name === "螃蟹泛滥") {
       return `[我的任务]<br/>螃蟹泛滥(新)<br/>东海渔村<br/>
 <font color="red">【一直往上到沙滩杀掉螃蟹x4后使用【回城卷】返回村长家跟村长说话】</font>村长：是这样的，村外出现一些奇怪的螃蟹，具有很强的攻击性，希望你去杀掉一些。(温馨提示：请先打开背包里面的新手礼包，把装备戴上，这样杀螃蟹会轻松很多(⊙o⊙)噢)<br/>
@@ -450,7 +491,10 @@ ${a(s, "返回任务列表", { op: "page", page: "tasks" })}<br/>----------<br/>
   unaccepted(s) {
     const kind = s.arg && s.arg !== "unaccepted" ? s.arg : "";
     const head = kind ? `${esc(kind)}<br/>` : "";
-    return `${head}当前的可接任务有：<br/>=====================<br/>=====================<br/>
+    const inn = ["leave", "city", "waiter"].includes(s.player.quests.train)
+      ? `${a(s, "【主】南城客栈", { op: "page", page: "innquest" })}<br/>`
+      : "";
+    return `${head}当前的可接任务有：<br/>${inn}=====================<br/>=====================<br/>
 ${a(s, "支线", { op: "page", page: "unaccepted", arg: "支线" })}|${a(s, "关键", { op: "page", page: "unaccepted", arg: "关键" })}|${a(s, "副本", { op: "page", page: "unaccepted", arg: "副本" })}|${a(s, "每日", { op: "page", page: "unaccepted", arg: "每日" })}|${a(s, "赏金", { op: "page", page: "unaccepted", arg: "赏金" })}<br/>
 =====================<br/>
 ${a(s, "【查看已接任务】", { op: "page", page: "tasks" })}<br/>
@@ -758,6 +802,11 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "page", page: "chief"
   chief(s) {
     const p = s.player;
     if (p.quests.crab === "have") return VIEWS.chief_crab(s);
+    if (["leave", "city", "waiter"].includes(p.quests.train)) {
+      const pirates = p.sect === "longgong" && (p.quests.cargo !== "done" || p.quests.coast !== "done");
+      return `村长家<br/>一位白胡子村长，一看就是饱经风霜的样子~<br/>
+${pirates ? "村长：什么？海贼又来了？<br/>" : ""}=====================<br/>${backGame(s)}`;
+    }
     return `东海渔村<br/>村长：${esc(p.name)}，你来了。<br/>${backGame(s)}`;
   },
   chief_done(s) {
@@ -765,6 +814,14 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "page", page: "chief"
 ${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
   },
   dabao(s) { return `集市<br/>大宝：<br/>=====================<br/>${backGame(s)}`; },
+  dabao_quest(s) {
+    return `大宝：码头那里的海岸边经常会出现一些海贼，去给他们点颜色看看<br/>
+${a(s, "返回大宝", { op: "npc", id: "dabao" })}<br/>${backGame(s)}`;
+  },
+  dabao_done(s) {
+    return `大宝：干的漂亮，这是给你的奖励。<br/>${flash(s)}
+${a(s, "返回大宝", { op: "npc", id: "dabao" })}<br/>${backGame(s)}`;
+  },
   niang_buy(s) {
     const rows = [["饭团", 25], ["清酒", 30], ["鱼巾", 20], ["剥鱼刀", 50], ["冰糖", "100万0"], ["〖中分公鸭宠物蛋〗", "500万0"]];
     let body = `你身上有银两:${s.player.silver}两<br/>负重:${bagWeight(s.player)}/${carryMax(s.player)}<br/>请选择你要购买的物品：<br/>`;
@@ -780,6 +837,14 @@ ${a(s, "买东西", { op: "page", page: "niang_buy" })}<br/>
 ${a(s, "卖东西", { op: "page", page: "niang_sell" })}<br/>
 =====================<br/>${backGame(s)}`;
   },
+  niang_quest(s) {
+    return `张二娘：我存放在码头仓库的四箱货物被海岸上的海贼给偷去了，希望你能帮忙找回来(请按照顺序进行1.1，1.3，2.2，3.1)<br/>
+${a(s, "返回张二娘", { op: "npc", id: "niang" })}<br/>${backGame(s)}`;
+  },
+  niang_done(s) {
+    return `张二娘：真感谢你，帮我找回了我的四箱货物。这是我给你的一点心意<br/>${flash(s)}
+${a(s, "返回张二娘", { op: "npc", id: "niang" })}<br/>${backGame(s)}`;
+  },
   haisheng(s) {
     return `【收集蟹钳x4给海生】海生：沙滩上的螃蟹虽然很凶，但那蟹钳实在难得的美味，你去弄几个来给我尝尝鲜。<br/>
 ${a(s, "快速进行任务(100两)", { op: "quick" })}<br/>
@@ -789,6 +854,9 @@ ${a(s, "返回渔夫海生", { op: "npc", id: "haisheng" })}<br/>${backGame(s)}`
   haisheng_done(s) {
     return `${flash(s)}海生：嗯，做的不错，这么快就弄来了。<br/>
 ${a(s, "返回渔夫海生", { op: "npc", id: "haisheng" })}<br/>${backGame(s)}`;
+  },
+  haisheng_idle(s) {
+    return `村口<br/>渔夫海生：我可要准备打鱼咯<br/>=====================<br/>${backGame(s)}`;
   },
   xiaolan_done(s) {
     return `${flash(s)}东海渔村（向下一步跟村长说话）<br/>
@@ -808,6 +876,9 @@ ${a(s, "返回强壮的渔夫", { op: "npc", id: "fisher" })}<br/>${backGame(s)}
     return `【使用打猎心得，到村长家跟村长说话】强壮的渔夫：刚才你不在，村长派人来找你好几次了。好像出什么事了，你回去看看吧。<br/>
 ${a(s, "返回强壮的渔夫", { op: "npc", id: "fisher" })}<br/>${backGame(s)}`;
   },
+  fisher_idle(s) {
+    return `渔舍<br/>强壮的渔夫：这年头，渔村也不太平呐！<br/>=====================<br/>${backGame(s)}`;
+  },
   chief_hut(s) {
     return `东海渔村<br/>【到漁舍跟强壮的渔夫说话】村长：广场右边渔舍那里有位强壮的渔夫，你去跟他学习一些基本功吧。(村长家往上再往右)<br/>
 得到回城卷x5<br/>得到清酒x10<br/>
@@ -825,8 +896,16 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })
 ${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
   },
   elder(s) {
+    if (s.player.elderGift) {
+      return `渔村广场<br/>南极仙翁：一个白胡子的仙人~<br/>=====================<br/>${backGame(s)}`;
+    }
     return `渔村广场<br/>南极仙翁：小仙卿，欢迎来到西游，等你升到6级，自有好礼相送！<br/>
 南极仙翁：一个白胡子的仙人~<br/>=====================<br/>${backGame(s)}`;
+  },
+  elder_gift(s) {
+    return `南极仙翁：小仙卿，我看你根骨不俗，日后必有仙缘。这个新人手镯就赠与你了。<br/>
+${flash(s)}
+${a(s, "返回南极仙翁（师徒）", { op: "npc", id: "elder" })}<br/>${backGame(s)}`;
   },
   dock(s) { return `码头（去长安）<br/>${backGame(s)}`; },
   battle_win(s) {
@@ -913,18 +992,25 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     const b = p.battle;
     if (!b) return VIEWS.scene(s);
     // Match the captured fight page: last cell 逃跑 is plain text.
-    const row1 = `${a(s, p.slots[0] || "普攻", { op: "attack" }, { key: "1" })}&nbsp;|&nbsp;${a(s, p.slots[1] ? p.slots[1] : "快捷", p.slots[1] ? { op: "attack" } : { op: "slot_empty" }, { key: "2" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "3" })}<br/>`;
+    const slotAct = (name) => {
+      if (!name) return { op: "slot_empty" };
+      if (name === "挥砍") return { op: "attack", skill: "slash" };
+      if (name === "查看") return { op: "inspect" };
+      return { op: "attack" };
+    };
+    const row1 = `${a(s, p.slots[0] || "普攻", slotAct(p.slots[0] || "普攻"), { key: "1" })}&nbsp;|&nbsp;${a(s, p.slots[1] || "快捷", p.slots[1] ? slotAct(p.slots[1]) : { op: "slot_empty" }, { key: "2" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "3" })}<br/>`;
     const log = (b.log || []).map(esc).join("<br/>");
     const hpLeft = Math.max(0, b.hp);
     const hpShow = b.lastDmg ? `${hpLeft}-${b.lastDmg}` : String(hpLeft);
     const hitShow = b.lastHit ? ` -${b.lastHit}` : "";
-    return `${log ? log + "<br/>" : ""}${row1}
-${esc(b.name)}${b.heal ? "[自愈]" : ""}[可捉]<br/>
+    const warn = p.hp * 5 < maxHp(p) * 2 ? "【警告】你的血量过低！请注意回复血量！<br/>" : "";
+    return `${warn}${flash(s)}${log ? log + "<br/>" : ""}${row1}
+${esc(b.name)}${b.heal ? "[自愈]" : ""}${b.catchable === false ? "" : "[可捉]"}<br/>
 HP:${hpShow}<br/>
 ${b.enemyLine ? esc(b.enemyLine) + "<br/>" : ""}
 自己:<br/>
 生命(${p.hp}/${maxHp(p)})${hitShow}<br/>
-内力(${p.mp}/${maxMp(p)}) -0<br/>
+内力(${p.mp}/${maxMp(p)}) -${b.mpCost || 0}<br/>
 ${a(s, "快捷", { op: "slot_empty" }, { key: "4" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "5" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "6" })}<br/>
 ${a(s, "快捷", { op: "slot_empty" }, { key: "7" })}&nbsp;|&nbsp;${a(s, "查看", { op: "inspect" })}&nbsp;|&nbsp;逃跑<br/>
 ${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "8" })}|${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "9" })}<br/>
@@ -941,11 +1027,12 @@ ${a(s, "我的状态", { op: "page", page: "status" })}`;
     return `${esc(b.name)}<br/>HP:${b.hp}/${b.max}<br/>${a(s, "返回", { op: "page", page: "battle" })}<br/>`;
   },
   slots(s) {
-    const choices = ["普攻", "查看", "逃跑", ""];
-    let body = "快捷键设置<br/>";
+    const choices = ["普攻", "查看", "逃跑", "空"];
+    if ((s.player.skills || []).includes("slash")) choices.splice(1, 0, "挥砍");
+    let body = "[战斗场景快捷键设置]<br/>";
     s.player.slots.forEach((name, i) => {
-      body += `${i + 1}.${esc(name || "空")} `;
-      for (const c of ["普攻", "查看", "逃跑", "空"]) {
+      body += `快捷键${i + 1}:${esc(name || "选择")} `;
+      for (const c of choices) {
         body += a(s, c, { op: "slot", i, skill: c === "空" ? "" : c }) + " ";
       }
       body += "<br/>";
@@ -987,7 +1074,7 @@ ${a(s, "返回船夫（传送）", { op: "npc", id: "boat" })}<br/>${backGame(s)
   },
   sect(s) {
     return `你已经来到了【长安城】想要在西游世界更好的行走，必须要进入一个门派学习更高的武学！<br/>请选择您的所属门派<br/>
-龙宫（物攻）<br/>说这龙王于天庭中官非极品，但在凡间却数他四人为尊。近年来凡间出了若干异人，专和龙王作对，使得龙宫水族与日俱减。且因龙族之庞大，难免出些不肖子弟。为了一面清理门户，一面与外敌对抗，东海龙王敖广力创龙宫一派，希望收罗天下有识之士，借以壮大龙宫。<br/>拜师<br/>
+龙宫（物攻）<br/>说这龙王于天庭中官非极品，但在凡间却数他四人为尊。近年来凡间出了若干异人，专和龙王作对，使得龙宫水族与日俱减。且因龙族之庞大，难免出些不肖子弟。为了一面清理门户，一面与外敌对抗，东海龙王敖广力创龙宫一派，希望收罗天下有识之士，借以壮大龙宫。<br/>${a(s, "拜师", { op: "join", sect: "longgong" })}<br/>
 将军府（物攻）<br/>唐高祖李渊由太原起兵，短短几十年间打下了李家天下，不靠着秦王李世民手下网罗的一批文人武将是不可能的。这般将领中又以秦琼，罗成，和程咬金三人立功最多。<br/>拜师<br/>
 方寸山（魔攻）<br/>灵台方寸山开山祖师是菩提祖师。方寸山门规严谨，要求门下弟子做事端庄。武功方面初进极易，而后对悟性要求极高。<br/>拜师<br/>
 --------------<br/>${a(s, "返回十字街头", { op: "move", to: "cross" })}<br/>${backGame(s)}`;
@@ -998,6 +1085,17 @@ ${a(s, "返回船夫（传送）", { op: "npc", id: "boat" })}<br/>${backGame(s)
   waiter_done(s) {
     return `${flash(s)}长安城<br/>【10级后跟店小二说话，可以使用蟠桃或者做其他支线任务】${esc(s.player.name)}：嗯，小二哥，这有村长给你的信。店小二：我知道了，我这儿还有事，等你10级了再来找我把！你可以去当铺董老板那儿看看又没有合适的鞋子！<br/>
 ${a(s, "返回店小二", { op: "npc", id: "waiter" })}<br/>${backGame(s)}`;
+  },
+  sect_joined(s) {
+    return `你已经成功拜入东海龙宫门下！成为了一名龙宫虾兵！这是师门给你的一点礼物，希望你为了龙宫的壮大多多努力！<br/>
+${flash(s)}
+${a(s, "继续", { op: "page", page: "scene" })}<br/>`;
+  },
+  innquest(s) {
+    return `【主】南城客栈<br/>任务起始NPC：店小二<br/>所在地点：长安城南城客栈<br/>${backGame(s)}`;
+  },
+  boss_wait(s) {
+    return `海贼头子3分钟后将会刷新。<br/>${backGame(s)}`;
   },
   waiter_shop(s) {
     return `南城客栈<br/>一个忙忙碌碌的店小二，正在招呼客人。<br/>卖东西<br/>1000两购买“村长的信”<br/>店小二：客官！吃点什么？要不要间上好的客房？<br/>=====================<br/>${backGame(s)}`;

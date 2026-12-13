@@ -27,6 +27,16 @@ export const ITEMS = {
   boots: { name: "破皮靴", cat: "装备", slot: "feet", w: 1 },
   cap: { name: "牛皮帽", cat: "装备", slot: "head", w: 1 },
   knife: { name: "剥鱼刀", cat: "装备", slot: "weapon", w: 2 },
+  fork: { name: "铁叉", cat: "装备", slot: "weapon", w: 3 },
+  dragonfork: { name: "五龙叉（40）", cat: "装备", slot: "weapon", w: 3 },
+  icebody: { name: "〖玄冰战甲〗", cat: "装备", slot: "body", w: 3 },
+  icehead: { name: "〖玄冰头盔〗", cat: "装备", slot: "head", w: 2 },
+  icefeet: { name: "〖玄冰战靴〗", cat: "装备", slot: "feet", w: 2 },
+  iceguard: { name: "〖玄冰守护〗", cat: "装备", slot: "wear", w: 1 },
+  icewrist: { name: "〖玄冰手镯〗", cat: "装备", slot: "wrist", w: 1 },
+  bracelet: { name: "新人手镯", cat: "装备", slot: "wrist", w: 1 },
+  chest: { name: "宝箱", cat: "任务", use: "later", w: 1 },
+  fishcloak: { name: "渔夫斗篷", cat: "装备", slot: "body", w: 2 },
   book: { name: "打猎心得", cat: "书籍", use: "book", w: 1 },
   petguide: { name: "宠物指南", cat: "书籍", use: "petguide", w: 1 },
   boatticket: { name: "船票", cat: "任务", use: "later", w: 1 },
@@ -45,6 +55,8 @@ export const MOBS = {
   bigcrab: { name: "【大螃蟹】", hp: 1652, exp: 150, hit: 130, punch: [230, 245], cry: "", intro: "" },
   turtle: { name: "小海龟", hp: 62, exp: 16, hit: 1, cry: "爬呀爬，爬呀爬~", intro: "萌萌的小海龟~" },
   cavecrab: { name: "洞穴蟹", hp: 609, exp: 50, hit: 26, punch: [200, 230], cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～", heal: true },
+  pirate: { name: "海贼", hp: 2062, exp: 133, hit: 49, hitHi: 56, catchable: false },
+  boxguard: { name: "海贼", hp: 2062, exp: 133, hit: 49, hitHi: 56, catchable: false },
 };
 
 export const TALENTS = {
@@ -172,9 +184,6 @@ room("square", {
     { id: "xiaolan", name: "小兰", mark: true },
     { id: "ruyi", name: "如意特权大使" },
     { id: "elder", name: "南极仙翁（师徒）" },
-    { id: "saw", name: "渔村罚站千年", seen: true },
-    { id: "face", name: "千人千面" },
-    { id: "fisher", name: "老渔" },
   ],
   exits: [
     { dir: "上", to: "market", label: "集市", key: "2" },
@@ -329,14 +338,41 @@ room("dock", {
   npcs: [{ id: "boat", name: "船夫（传送）" }],
   exits: [
     { dir: "左", to: "gate", label: "村口", key: "4" },
-    { dir: "右", to: "coast", label: "海岸(1,1)", key: "6" },
+    { dir: "右", to: "coast11", label: "海岸(1,1)", key: "6" },
   ],
 });
-room("coast", {
-  name: "海岸(1,1)",
-  desc: "海岸(1,1)，往哪走呢？",
-  npcs: [],
-  exits: [{ dir: "左", to: "dock", label: "码头（去长安）", key: "4" }],
+const COAST_PIRATES = {
+  "1,1": 1, "1,2": 1, "1,3": 3,
+  "2,1": 2, "2,2": 1, "2,3": 1,
+  "3,1": 2, "3,2": 1, "3,3": 1,
+};
+const COAST_BOX = { "1,1": 1, "1,3": 2, "2,2": 3, "3,1": 4 };
+for (let x = 1; x <= 3; x++) {
+  for (let y = 1; y <= 3; y++) {
+    const id = `coast${x}${y}`;
+    const exits = [];
+    if (y < 3) exits.push({ dir: "上", to: `coast${x}${y + 1}`, label: `海岸(${x},${y + 1})`, key: "2" });
+    if (y > 1) exits.push({ dir: "下", to: `coast${x}${y - 1}`, label: `海岸(${x},${y - 1})`, key: "8" });
+    if (x > 1) exits.push({ dir: "左", to: `coast${x - 1}${y}`, label: `海岸(${x - 1},${y})`, key: "4" });
+    else if (y === 1) exits.push({ dir: "左", to: "dock", label: "码头（去长安）", key: "4" });
+    if (x < 3) exits.push({ dir: "右", to: `coast${x + 1}${y}`, label: `海岸(${x + 1},${y})`, key: "6" });
+    else if (y === 3) exits.push({ dir: "右", to: "tent", label: "营帐", key: "6" });
+    const npcs = [];
+    for (let i = 0; i < (COAST_PIRATES[`${x},${y}`] || 0); i++) npcs.push({ id: "pirate", name: "海贼" });
+    room(id, {
+      name: `海岸(${x},${y})(危)`,
+      desc: `海岸(${x},${y})，往哪走呢？`,
+      box: COAST_BOX[`${x},${y}`] || 0,
+      npcs,
+      exits,
+    });
+  }
+}
+room("tent", {
+  name: "营帐(危)",
+  desc: "海贼头子3分钟后将会刷新。",
+  npcs: [{ id: "boss", name: "海贼头子" }],
+  exits: [{ dir: "左", to: "coast33", label: "海岸(3,3)", key: "4" }],
 });
 room("c1_3", {
   name: "潮水洞穴(1,3)(危)",
@@ -529,19 +565,36 @@ export const RANKS = [
 ];
 
 export function expNeed(level) {
-  const known = { 1: 132, 2: 235, 3: 3413, 4: 975, 5: 400, 6: 3187, 7: 20000, 8: 20000 };
+  const known = {
+    1: 132, 2: 235, 3: 3413, 4: 975, 5: 400, 6: 3187, 7: 20000, 8: 20000,
+    9: 12100, 10: 150000, 11: 150000,
+    // 13级状态页是 4万4004。12级抬高，张二娘的 163000 经验才只升一级。
+    12: 170000, 13: 44004,
+  };
   if (known[level]) return known[level];
-  return 20000 + (level - 8) * 103;
+  return 200000;
+}
+function between(known, level) {
+  const keys = Object.keys(known).map(Number).sort((a, b) => a - b);
+  if (known[level]) return known[level];
+  let lo = keys[0];
+  let hi = keys[keys.length - 1];
+  for (const k of keys) {
+    if (k < level) lo = k;
+    if (k > level) { hi = k; break; }
+  }
+  if (level > hi) return known[hi] + (level - hi) * (known[hi] - known[keys[keys.length - 2]]);
+  if (level < lo) return known[lo];
+  const span = hi - lo;
+  return Math.round(known[lo] + ((known[hi] - known[lo]) * (level - lo)) / span);
 }
 export function maxHp(p) {
-  const known = { 1: 92, 2: 147, 4: 297, 5: 391, 6: 498, 8: 752 };
-  if (known[p.level]) return known[p.level];
-  return 92 + (p.level - 1) * 55;
+  const known = { 1: 92, 2: 147, 4: 297, 5: 391, 6: 498, 8: 752, 9: 898, 12: 1655, 13: 1873 };
+  return between(known, p.level);
 }
 export function maxMp(p) {
-  const known = { 1: 24, 2: 40, 4: 84, 5: 112, 6: 144, 8: 220 };
-  if (known[p.level]) return known[p.level];
-  return 24 + (p.level - 1) * 16;
+  const known = { 1: 24, 2: 40, 4: 84, 5: 112, 6: 144, 8: 220, 9: 264, 12: 420, 13: 480 };
+  return between(known, p.level);
 }
 export function carryMax(p) { return 21000 + (p.level - 1) * 1000; }
 export function storeMax(p) { return 1075 + (p.level - 1) * 75; }
