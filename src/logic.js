@@ -578,7 +578,7 @@ function talkNiang(s) {
 
 function talkElder(s) {
   const p = s.player;
-  if (p.level >= 12 && !p.elderGift) {
+  if (p.level >= 6 && !p.elderGift) {
     p.elderGift = true;
     addExp(p, 600, s.flash);
     p.silver += 1000;
