@@ -18,8 +18,9 @@ export function freshPlayer(name, sex) {
     room: "chief",
     bag: [], store: [],
     equip: { weapon: null, head: null, body: null },
-    quests: { worry: "have", crab: "", crabs: 0, turtle: "", donkey: "" },
+    quests: { worry: "have", crab: "", crabs: 0, turtle: "", donkey: "", claw: "", train: "", caves: 0 },
     furnaceUsed: false,
+    skills: [],
     giftsClaimed: false,
     settings: {
       pic: true, pub: true, country: true, pm: true, scene: true, battle: true,
@@ -341,21 +342,9 @@ export function dispatch(s, action) {
 function npc(s, id, flash) {
   const p = s.player;
   s.arg = id;
-  if (id === "chief") {
-    if (p.chiefStep === 0) {
-      p.chiefStep = 1;
-      give(p, "scroll", 15);
-      s.view = "chief1";
-      return;
-    }
-    if (p.quests.crab === "have" && p.quests.crabs >= 4) {
-      p.quests.crab = "done";
-      s.view = "chief_done";
-      return;
-    }
-    s.view = "chief";
-    return;
-  }
+  if (id === "chief") return talkChief(s);
+  if (id === "fisher") return talkFisher(s);
+  if (id === "huanhuan") return talkHuan(s);
   if (id === "jar") { s.view = p.level >= 60 ? "jar" : "jar_lock"; return; }
   if (id === "vendor") { s.view = "auction"; return; }
   if (id === "crab") return startFight(s, "crab");
@@ -365,7 +354,15 @@ function npc(s, id, flash) {
   if (id === "jinao") { s.view = "camp"; return; }
   if (id === "xiaolan") {
     if (!p.quests.turtle) { p.quests.turtle = "have"; give(p, "scroll", 5); s.view = "xiaolan"; }
-    else s.view = "xiaolan_back";
+    else if (p.quests.turtle === "found") {
+      p.quests.turtle = "done";
+      addExp(p, 16510, s.flash);
+      p.silver += 100;
+      s.flash.push("银两+100");
+      give(p, "petguide", 1);
+      s.flash.push("得到宠物指南x1");
+      s.view = "xiaolan_done";
+    } else s.view = "xiaolan_back";
     return;
   }
   if (id === "ruyi") { s.view = "ruyi"; return; }
@@ -397,9 +394,102 @@ function npc(s, id, flash) {
     s.view = "donkey"; return;
   }
   if (id === "wheel") { s.view = "fun"; return; }
-  if (id === "turtle") { s.view = "turtle"; return; }
+  if (id === "turtle") return startFight(s, "turtle");
+  if (id === "dabao") { s.view = "dabao"; return; }
+  if (id === "niang") { s.view = "niang"; return; }
+  if (id === "haisheng") {
+    if (p.quests.claw === "have" && count(p, "claw") >= 4) {
+      take(p, "claw", 4);
+      p.quests.claw = "done";
+      addExp(p, 1200, s.flash);
+      p.silver += 250;
+      s.flash.push("银两+250");
+      s.flash.push("失去蟹钳x4");
+      s.view = "haisheng_done";
+      return;
+    }
+    if (!p.quests.claw) p.quests.claw = "have";
+    s.view = "haisheng";
+    return;
+  }
+  if (id === "elder") { s.view = "elder"; return; }
+  if (id === "dock") { s.view = "dock"; return; }
   s.view = "npc";
   s.arg = id;
+}
+
+function talkChief(s) {
+  const p = s.player;
+  const flash = s.flash;
+  if (p.chiefStep === 0) {
+    p.chiefStep = 1;
+    give(p, "scroll", 15);
+    s.view = "chief1";
+    return;
+  }
+  if (p.quests.crab === "have" && p.quests.crabs >= 4) {
+    p.quests.crab = "done";
+    addExp(p, 1375, flash);
+    p.silver += 300;
+    flash.push("银两+300");
+    give(p, "boots", 1);
+    flash.push("得到破皮靴x1");
+    s.view = "chief_done";
+    return;
+  }
+  if (p.quests.turtle === "done" && !p.quests.train) {
+    p.quests.train = "hut";
+    give(p, "scroll", 5);
+    give(p, "wine", 10);
+    s.view = "chief_hut";
+    return;
+  }
+  if (p.quests.train === "chief2") {
+    p.quests.train = "cave";
+    give(p, "scroll", 7);
+    s.view = "chief_cave";
+    return;
+  }
+  if (p.quests.train === "cave" && p.quests.caves >= 4) {
+    p.quests.train = "done";
+    addExp(p, 1600, flash);
+    p.silver += 400;
+    flash.push("银两+400");
+    give(p, "cap", 1);
+    flash.push("得到牛皮帽x1");
+    s.view = "chief_back";
+    return;
+  }
+  s.view = p.quests.crab === "have" ? "chief" : "chief";
+}
+
+function talkFisher(s) {
+  const p = s.player;
+  const flash = s.flash;
+  if (p.quests.train === "hut") {
+    p.quests.train = "book";
+    addExp(p, 13375, flash);
+    give(p, "book", 1);
+    give(p, "wine", 10);
+    flash.push("得到打猎心得x1");
+    flash.push("得到清酒x10");
+    s.view = "fisher_teach";
+    return;
+  }
+  if (p.skills.includes("slash")) {
+    s.view = "fisher_back";
+    return;
+  }
+  s.view = "fisher_teach";
+}
+
+function talkHuan(s) {
+  const p = s.player;
+  if (p.quests.turtle === "have") {
+    p.quests.turtle = "found";
+    give(p, "scroll", 10);
+  }
+  s.view = "huan_found";
 }
 
 function chiefContinue(s) {
@@ -416,6 +506,11 @@ function chiefContinue(s) {
   }
   if (p.quests.crab === "have" && p.quests.crabs >= 4) {
     p.quests.crab = "done";
+    addExp(p, 1375, flash);
+    p.silver += 300;
+    flash.push("银两+300");
+    give(p, "boots", 1);
+    flash.push("得到破皮靴x1");
     s.view = "chief_done";
     return;
   }
@@ -426,7 +521,7 @@ function startFight(s, mobId) {
   const p = s.player;
   const mob = MOBS[mobId] || MOBS.crab;
   if (p.hp <= 0) { s.flash.push("你已经站不稳了。"); s.view = "scene"; return; }
-  p.battle = { id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [] };
+  p.battle = { id: mobId, name: mob.name, hp: mob.hp, max: mob.hp, cry: mob.cry, intro: mob.intro, log: [], heal: !!mob.heal };
   s.view = "fight_intro";
 }
 
@@ -434,37 +529,55 @@ function attack(s, flash) {
   const p = s.player;
   const b = p.battle;
   if (!b) { s.view = "scene"; return; }
-  const [lo, hi] = atkRange(p);
-  const dmg = Math.max(1, roll(lo, hi));
-  b.hp -= dmg;
-  b.log = [`你对${b.name}造成了${dmg}点伤害。`];
-  if (b.hp <= 0) {
-    if (b.id === "crab" && p.quests.crab === "have") p.quests.crabs += 1;
-    p.battle = null;
-    s.view = "scene";
-    return;
-  }
   const mob = MOBS[b.id] || MOBS.crab;
-  if (b.id === "cavecrab") {
-    p.hp = maxHp(p);
+  const dmg = mob.punch ? roll(mob.punch[0], mob.punch[1]) : roll(78, 82);
+  b.hp -= dmg;
+  b.lastDmg = dmg;
+  if (b.hp <= 0) {
+    const lines = ["生命-0"];
+    if (mob.exp) {
+      addExp(p, mob.exp, lines);
+    }
+    lines.push(`${p.name}一拳揍向了${b.name}`);
+    lines.push("你赢了这场战斗");
+    p.soul = (p.soul || 0) + 1;
+    if (b.id === "crab") {
+      if (p.quests.crab === "have") {
+        p.quests.crabs += 1;
+        lines.push(`任务:螃蟹(${p.quests.crabs}/4)`);
+      }
+      if (roll(1, 4) === 1) {
+        give(p, "claw", 1);
+        lines.push("得到蟹钳x1");
+        if (p.quests.claw === "have") lines.push(`任务:蟹钳(${Math.min(4, count(p, "claw"))}/4)`);
+      }
+    }
+    if (b.id === "cavecrab" && p.quests.train === "cave") {
+      p.quests.caves += 1;
+      lines.push(`任务:洞穴蟹(${p.quests.caves}/4)`);
+    }
     p.battle = null;
-    flash.push("生命-0");
-    flash.push(`${b.name}向${p.name}使用了普攻[npc]！`);
-    flash.push(`你被${b.name}打死了`);
-    s.view = "scene";
+    s.win = lines;
+    s.view = "battle_win";
     return;
   }
-  const hit = roll(5, 12);
-  p.hp -= hit;
-  b.log.push(`${b.name}对你造成了${hit}点伤害。`);
-  b.log.push(mob.cry);
+  const hit = mob.hit || 1;
+  p.hp = Math.max(0, p.hp - hit);
+  b.lastHit = hit;
+  b.log = [
+    "生命-0",
+    "内力-0",
+    `${p.name}一拳揍向了${b.name}`,
+  ];
+  b.enemyLine = `${b.name}向${p.name}使用了普攻[npc]！`;
   if (p.hp <= 0) {
     p.hp = maxHp(p);
     p.battle = null;
     flash.push("生命-0");
     flash.push(`${b.name}向${p.name}使用了普攻[npc]！`);
     flash.push(`你被${b.name}打死了`);
-    s.view = "scene"; return;
+    s.view = "scene";
+    return;
   }
   s.view = "battle";
 }
@@ -492,6 +605,17 @@ function useItem(s, uid, flash) {
     flash.push("失去新手礼包（1级）x1");
     flash.push("得到新手礼包（10级）x1");
     flash.push("得到【宠物经验卷（小）】x10");
+  } else if (def.use === "book") {
+    take(p, "book", 1);
+    if (!p.skills.includes("slash")) p.skills.push("slash");
+    if (p.quests.train === "book") p.quests.train = "chief2";
+    flash.push("失去打猎心得x1");
+    flash.push("学会了挥砍");
+  } else if (def.use === "petguide") {
+    take(p, "petguide", 1);
+    if (!p.skills.includes("catch")) p.skills.push("catch");
+    flash.push("失去宠物指南x1");
+    flash.push("学会了捕捉");
   } else if (def.use === "later") flash.push("这个的使用结果，参考服这一下还没点开。");
   else flash.push("这个现在不能使用。");
   s.view = p.battle ? "battle" : "bag";

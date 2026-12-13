@@ -22,13 +22,22 @@ export const ITEMS = {
   whitepill: { name: "〖白嫖丹〗", cat: "药", use: "later", w: 1 },
   bundle: { name: "藏起来的包袱", cat: "任务", use: "later", w: 1 },
   luckhp: { name: "【幸运仙丹(血)】", cat: "药", use: "later", w: 1 },
+  claw: { name: "蟹钳", cat: "任务", use: "later", w: 1 },
+  boots: { name: "破皮靴", cat: "装备", slot: "feet", w: 1 },
+  cap: { name: "牛皮帽", cat: "装备", slot: "head", w: 1 },
+  knife: { name: "剥鱼刀", cat: "装备", slot: "weapon", w: 2 },
+  book: { name: "打猎心得", cat: "书籍", use: "book", w: 1 },
+  petguide: { name: "宠物指南", cat: "书籍", use: "petguide", w: 1 },
+  sugar: { name: "冰糖", cat: "药", w: 1 },
+  duckegg: { name: "〖中分公鸭宠物蛋〗", cat: "其它", w: 1 },
   bean: { name: "〖金豆〗", cat: "其它", w: 1 },
   ticket: { name: "【游乐券】", cat: "其它", w: 1 },
 };
 
 export const MOBS = {
-  crab: { name: "螃蟹", hp: 278, cry: "夹～夹夹～", intro: "一只螃蟹～" },
-  cavecrab: { name: "洞穴蟹", hp: 609, cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～" },
+  crab: { name: "螃蟹", hp: 278, exp: 16, hit: 1, punch: [78, 82], cry: "夹～夹夹～", intro: "一只螃蟹～" },
+  turtle: { name: "小海龟", hp: 62, exp: 16, hit: 1, cry: "爬呀爬，爬呀爬~", intro: "萌萌的小海龟~" },
+  cavecrab: { name: "洞穴蟹", hp: 609, exp: 50, hit: 26, punch: [200, 230], cry: "夹～夹夹～", intro: "一只螃蟹，看起来很厉害的样子～", heal: true },
 };
 
 export const TALENTS = {
@@ -168,25 +177,63 @@ room("square", {
 });
 room("market", {
   name: "集市",
+  desc: "集市你要往哪儿走？",
+  npcs: [{ id: "dabao", name: "大宝" }],
+  exits: [
+    { dir: "上", to: "gate", label: "村口", key: "2" },
+    { dir: "下", to: "square", label: "渔村广场", key: "8" },
+    { dir: "左", to: "shop", label: "杂货店", key: "4" },
+  ],
+});
+room("shop", {
+  name: "杂货店",
   desc: "",
+  npcs: [{ id: "niang", name: "张二娘" }],
+  exits: [
+    { dir: "左", to: "secret", label: "隐秘的入口", key: "4" },
+    { dir: "右", to: "market", label: "集市", key: "6" },
+  ],
+});
+room("secret", {
+  name: "隐秘的入口(危)",
+  desc: "一个黑黢黢的入口",
   npcs: [],
   exits: [
-    { dir: "下", to: "square", label: "渔村广场", key: "8" },
+    { dir: "下", to: "lane", label: "阴暗的小道", key: "8" },
+    { dir: "右", to: "shop", label: "杂货店", key: "6" },
   ],
+});
+room("lane", {
+  name: "阴暗的小道(危)",
+  desc: "阴暗的小道你要往哪儿走？",
+  npcs: [],
+  exits: [
+    { dir: "上", to: "secret", label: "隐秘的入口", key: "2" },
+    { dir: "左", to: "warehouse", label: "秘密的仓库", key: "4" },
+  ],
+});
+room("warehouse", {
+  name: "秘密的仓库(危)",
+  desc: "秘密的仓库你要往哪儿走？",
+  npcs: [],
+  exits: [{ dir: "右", to: "lane", label: "阴暗的小道", key: "6" }],
 });
 room("hut", {
   name: "渔舍",
-  desc: "",
-  npcs: [],
+  desc: "渔舍你要往哪儿走？",
+  npcs: [{ id: "fisher", name: "强壮的渔夫" }],
   exits: [{ dir: "左", to: "square", label: "渔村广场", key: "4" }],
 });
 room("gate", {
   name: "村口",
-  desc: "",
-  npcs: [],
+  desc: "村口你要往哪儿走？",
+  npcs: [
+    { id: "haisheng", name: "渔夫海生" },
+    { id: "dock", name: "码头（去长安）" },
+  ],
   exits: [
     { dir: "上", to: "b2_1", label: "沙滩(2,1)", key: "2" },
-    { dir: "下", to: "square", label: "渔村广场", key: "8" },
+    { dir: "下", to: "market", label: "集市", key: "8" },
   ],
 });
 
@@ -252,19 +299,28 @@ room("c2_2", {
   exits: [{ dir: "下", to: "c2_1", label: "潮水洞穴(2,1)", key: "8" }],
 });
 room("c1_1", {
-  name: "潮水洞穴(1,1)",
+  name: "潮水洞穴(1,1)(危)",
   desc: "潮水洞穴(1,1)，往哪走呢？",
-  npcs: [],
+  npcs: [{ id: "turtle", name: "小海龟", img: "px" }],
   exits: [
     { dir: "上", to: "c1_2", label: "潮水洞穴(1,2)", key: "2" },
     { dir: "右", to: "c2_1", label: "潮水洞穴(2,1)", key: "6" },
   ],
 });
 room("c1_2", {
-  name: "潮水洞穴(1,2)",
-  desc: "潮水洞穴(1,2)，往哪走呢？",
-  npcs: [{ id: "turtle", name: "小海龟" }],
-  exits: [{ dir: "下", to: "c1_1", label: "潮水洞穴(1,1)", key: "8" }],
+  name: "潮水洞穴(1,2)(危)",
+  desc: "打架，一定要穿上最好的装备！想要返回渔村，使用物品里面的【回城卷】就行了！\n潮水洞穴(1,2)，往哪走呢？",
+  warn: true,
+  npcs: [
+    { id: "huanhuan", name: "小海龟欢欢" },
+    { id: "cavecrab", name: "洞穴蟹" },
+    { id: "turtle", name: "小海龟", img: "px" },
+  ],
+  exits: [
+    { dir: "上", to: "c1_3", label: "潮水洞穴(1,3)", key: "2" },
+    { dir: "下", to: "c1_1", label: "潮水洞穴(1,1)", key: "8" },
+    { dir: "右", to: "c2_2", label: "潮水洞穴(2,2)", key: "6" },
+  ],
 });
 room("cross", {
   name: "十字街头",
@@ -383,17 +439,19 @@ export const RANKS = [
 ];
 
 export function expNeed(level) {
-  const known = { 1: 132, 2: 235, 3: 3413, 4: 975 };
+  const known = { 1: 132, 2: 235, 3: 3413, 4: 975, 5: 400, 6: 3187, 7: 20000, 8: 20000 };
   if (known[level]) return known[level];
-  return 975 + (level - 4) * 103;
+  return 20000 + (level - 8) * 103;
 }
 export function maxHp(p) {
-  const base = 92 + (p.level - 1) * 55;
-  return p.level >= 4 ? base + 40 : base;
+  const known = { 1: 92, 2: 147, 4: 297, 5: 391, 6: 498, 8: 752 };
+  if (known[p.level]) return known[p.level];
+  return 92 + (p.level - 1) * 55;
 }
 export function maxMp(p) {
-  const base = 24 + (p.level - 1) * 16;
-  return p.level >= 4 ? base + 12 : base;
+  const known = { 1: 24, 2: 40, 4: 84, 5: 112, 6: 144, 8: 220 };
+  if (known[p.level]) return known[p.level];
+  return 24 + (p.level - 1) * 16;
 }
 export function carryMax(p) { return 21000 + (p.level - 1) * 1000; }
 export function storeMax(p) { return 1075 + (p.level - 1) * 75; }

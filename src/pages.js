@@ -3,7 +3,7 @@ import {
   SHOP_CATS, SHOP_WEP, GUIDES, LETTER, TERMS, CITIES, CITY_DAY, RANKS, SUGGEST,
   expNeed, maxHp, maxMp, carryMax, storeMax, atkRange, defRange, magRange,
 } from "./content.js";
-import { bagWeight, storeWeight } from "./logic.js";
+import { bagWeight, storeWeight, count } from "./logic.js";
 import { a, esc, lines, backGame, backScene, clock } from "./render.js";
 
 const NPC_NAME = {
@@ -325,7 +325,19 @@ ${backGame(s)}`;
     return `当前拥有祝福状态如下:<br/>================<br/>${a(s, "返回上一级", { op: "page", page: "status" })}<br/>${backGame(s)}`;
   },
   skill(s) {
-    return `[我的技能]<br/>你还没有学会任何技能<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    const skills = s.player.skills || [];
+    if (!skills.length) {
+      return `[我的技能]<br/>你还没有学会任何技能<br/>----------<br/>${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    }
+    const block = (id, title, extra) => skills.includes(id)
+      ? `${title}${s.player.skillDefault === id ? "(默认)" : ""}<br/>${extra}<br/>技能等级:1<br/>`
+      : "";
+    let body = "[我的技能]<br/>";
+    body += block("slash", "挥砍", "东海渔村强壮的渔夫多年的打猎心得<br/>造成20~25点额外伤害<br/>伤害系数:2<br/>兵器类型:任意<br/>技能熟练度:0");
+    body += block("catch", "捕捉", "伤害系数:1<br/>兵器类型:任意<br/>技能熟练度:0");
+    body += `----------<br/>${skills.map((id, i) => `${i + 1}.${id === "slash" ? "挥砍" : "捕捉"}(1)`).join("<br/>")}<br/>----------<br/>`;
+    body += `${a(s, "我的状态", { op: "page", page: "status" })}<br/>${backGame(s)}`;
+    return body;
   },
   equip(s) {
     const p = s.player;
@@ -399,8 +411,10 @@ ${backGame(s)}`;
     const list = [];
     if (q.worry === "have") list.push("村长的担心");
     if (q.crab === "have") list.push("螃蟹泛滥");
-    if (q.turtle === "have") list.push("走丢的小海龟(支)");
+    if (q.turtle === "have" || q.turtle === "found") list.push("走丢的小海龟(支)");
     if (q.donkey === "have") list.push("跑丢的小毛驴");
+    if (q.claw === "have") list.push("收集蟹钳");
+    if (q.train === "cave") list.push("洞穴蟹");
     let body = "[我的任务]<br/>";
     if (!list.length) body += "你没有正在进行的任务<br/>";
     list.forEach((name, i) => {
@@ -743,7 +757,77 @@ ${a(s, "返回村长（【万能仙果】兑换）", { op: "page", page: "chief"
     return `东海渔村<br/>村长：${esc(p.name)}，你来了。<br/>${backGame(s)}`;
   },
   chief_done(s) {
-    return `村长点了点头。螃蟹的事告一段落。<br/>${backGame(s)}`;
+    return `${flash(s)}【跟村长继续说话】村长：你干得不错。不过，还需要磨练磨练。<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  dabao(s) { return `集市<br/>大宝：<br/>=====================<br/>${backGame(s)}`; },
+  niang_buy(s) {
+    const rows = [["饭团", 25], ["清酒", 30], ["鱼巾", 20], ["剥鱼刀", 50], ["冰糖", "100万0"], ["〖中分公鸭宠物蛋〗", "500万0"]];
+    let body = `你身上有银两:${s.player.silver}两<br/>负重:${bagWeight(s.player)}/${carryMax(s.player)}<br/>请选择你要购买的物品：<br/>`;
+    rows.forEach((row, i) => { body += `${i + 1}.${esc(row[0])}(${row[1]}两)<br/>`; });
+    return body + backGame(s);
+  },
+  niang_sell(s) {
+    return `此处所有物品回收折扣率为10.0%<br/>你身上有银两:${s.player.silver}两<br/>负重:${bagWeight(s.player)}/${carryMax(s.player)}<br/>请选择你要卖掉的物品：<br/>${backGame(s)}`;
+  },
+  niang(s) {
+    return `杂货店<br/>张二娘：被海贼抢了，真是倒了八辈子霉拉。<br/>
+${a(s, "买东西", { op: "page", page: "niang_buy" })}<br/>
+${a(s, "卖东西", { op: "page", page: "niang_sell" })}<br/>
+=====================<br/>${backGame(s)}`;
+  },
+  haisheng(s) {
+    return `【收集蟹钳x4给海生】海生：沙滩上的螃蟹虽然很凶，但那蟹钳实在难得的美味，你去弄几个来给我尝尝鲜。<br/>
+${a(s, "快速进行任务(100两)", { op: "quick" })}<br/>
+-----------------------------<br/>-----------------------------<br/>
+${a(s, "返回渔夫海生", { op: "npc", id: "haisheng" })}<br/>${backGame(s)}`;
+  },
+  haisheng_done(s) {
+    return `${flash(s)}海生：嗯，做的不错，这么快就弄来了。<br/>
+${a(s, "返回渔夫海生", { op: "npc", id: "haisheng" })}<br/>${backGame(s)}`;
+  },
+  xiaolan_done(s) {
+    return `${flash(s)}东海渔村（向下一步跟村长说话）<br/>
+小兰：谢谢你，帮我找回了小海龟欢欢。这本宠物指南就送给你啦。【宠物很有用的，使用宠物指南可以学习技能捕捉】<br/>
+${a(s, "返回小兰", { op: "npc", id: "xiaolan" })}<br/>${backGame(s)}`;
+  },
+  huan_found(s) {
+    return `东海渔村<br/>你总算找到了小海龟欢欢，小海龟欢欢：zZ～(回去找小兰吧)【使用回城卷可以更快捷回到渔村】<br/>
+${s.player.quests.turtle === "found" ? "得到回城卷x10<br/>" : ""}
+${backScene(s)}`;
+  },
+  fisher_teach(s) {
+    return `${flash(s)}【使用打猎心得，跟强壮的渔夫说话】强壮的渔夫：是村长介绍你过来的吧。你的来意我都知道了，好！我就教你一些基本功，我一套打猎心得虽不是天下第一的武功，但在渔村也是数一数二的。能不能习得，就看你的领悟天性了。<br/>
+${a(s, "返回强壮的渔夫", { op: "npc", id: "fisher" })}<br/>${backGame(s)}`;
+  },
+  fisher_back(s) {
+    return `【使用打猎心得，到村长家跟村长说话】强壮的渔夫：刚才你不在，村长派人来找你好几次了。好像出什么事了，你回去看看吧。<br/>
+${a(s, "返回强壮的渔夫", { op: "npc", id: "fisher" })}<br/>${backGame(s)}`;
+  },
+  chief_hut(s) {
+    return `东海渔村<br/>【到漁舍跟强壮的渔夫说话】村长：广场右边渔舍那里有位强壮的渔夫，你去跟他学习一些基本功吧。(村长家往上再往右)<br/>
+得到回城卷x5<br/>得到清酒x10<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  chief_cave(s) {
+    return `东海渔村<br/>【到潮水洞穴杀掉洞潮蟹x4】村长：你去潮水洞穴内除掉一些洞穴蟹精后，再回来向我报告吧。(使用打猎心得学会技能，将技能放进快捷键，更轻松打败敌人)<br/>
+得到回城卷x7<br/>
+${a(s, "快速进行任务(100两)", { op: "quick" })}<br/>
+-----------------------------<br/>-----------------------------<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  chief_back(s) {
+    return `${flash(s)}【跟村长说话】村长：嗯，做得好，这么快就回来了。<br/>
+${a(s, "返回村长（【万能仙果】兑换）", { op: "npc", id: "chief" })}<br/>${backGame(s)}`;
+  },
+  elder(s) {
+    return `渔村广场<br/>南极仙翁：小仙卿，欢迎来到西游，等你升到6级，自有好礼相送！<br/>
+南极仙翁：一个白胡子的仙人~<br/>=====================<br/>${backGame(s)}`;
+  },
+  dock(s) { return `码头（去长安）<br/>${backGame(s)}`; },
+  battle_win(s) {
+    const lines = (s.win || []).map((x) => esc(x)).join("<br/>");
+    return `${lines}<br/>${backGame(s)}`;
   },
   jar_lock(s) { return `60级以上才能查看村长的存钱罐！<br/>${backGame(s)}`; },
   jar(s) { return `村长的存钱罐<br/>${backGame(s)}`; },
@@ -816,7 +900,7 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     const b = s.player.battle;
     if (!b) return VIEWS.scene(s);
     const room = ROOMS[s.player.room] || { name: "" };
-    const verb = b.id === "cavecrab" ? "攻击洞穴蟹" : "攻击螃蟹";
+    const verb = b.id === "cavecrab" ? "攻击洞穴蟹" : b.id === "turtle" ? "攻击小海龟" : "攻击螃蟹";
     return `${esc(room.name)}<br/>${esc(b.intro)}<br/>${a(s, verb, { op: "attack" })}<br/>
 <img src="/px.svg" alt="${esc(b.name)}"/><br/><br/>螃蟹：夹～夹夹～<br/>=====================<br/><br/>${backGame(s)}`;
   },
@@ -827,12 +911,16 @@ ${a(s, "继续", { op: "zhang_go" })}<br/>`;
     // Match the captured fight page: last cell 逃跑 is plain text.
     const row1 = `${a(s, p.slots[0] || "普攻", { op: "attack" }, { key: "1" })}&nbsp;|&nbsp;${a(s, p.slots[1] ? p.slots[1] : "快捷", p.slots[1] ? { op: "attack" } : { op: "slot_empty" }, { key: "2" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "3" })}<br/>`;
     const log = (b.log || []).map(esc).join("<br/>");
+    const hpLeft = Math.max(0, b.hp);
+    const hpShow = b.lastDmg ? `${hpLeft}-${b.lastDmg}` : String(hpLeft);
+    const hitShow = b.lastHit ? ` -${b.lastHit}` : "";
     return `${log ? log + "<br/>" : ""}${row1}
-${esc(b.name)}[可捉]<br/>
-HP:${Math.max(0, b.hp)}<br/>
+${esc(b.name)}${b.heal ? "[自愈]" : ""}[可捉]<br/>
+HP:${hpShow}<br/>
+${b.enemyLine ? esc(b.enemyLine) + "<br/>" : ""}
 自己:<br/>
-生命(${p.hp}/${maxHp(p)})<br/>
-内力(${p.mp}/${maxMp(p)})<br/>
+生命(${p.hp}/${maxHp(p)})${hitShow}<br/>
+内力(${p.mp}/${maxMp(p)}) -0<br/>
 ${a(s, "快捷", { op: "slot_empty" }, { key: "4" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "5" })}&nbsp;|&nbsp;${a(s, "快捷", { op: "slot_empty" }, { key: "6" })}<br/>
 ${a(s, "快捷", { op: "slot_empty" }, { key: "7" })}&nbsp;|&nbsp;${a(s, "查看", { op: "inspect" })}&nbsp;|&nbsp;逃跑<br/>
 ${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "8" })}|${a(s, "快捷(宠物)", { op: "slot_empty" }, { key: "9" })}<br/>
